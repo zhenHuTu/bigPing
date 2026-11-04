@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">甄糊涂了_大屏</string>
+    <string name="tile_douyin">视频</string>
+    <string name="tile_douyin_sub">刷视频</string>
+    <string name="tile_radio">电台</string>
+    <string name="tile_radio_sub">听直播</string>
+    <string name="tile_settings">设置</string>
+    <string name="tile_settings_sub">缓存 · 选项</string>
+    <string name="hint_home">方向键选择，OK 进入</string>
+</resources>

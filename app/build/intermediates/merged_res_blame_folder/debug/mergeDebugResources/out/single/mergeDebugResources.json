@@ -1,0 +1,90 @@
+[
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\drawable_banner.xml.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\drawable\\banner.xml"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\mipmap_ic_launcher.xml.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\mipmap\\ic_launcher.xml"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\drawable_tile_bg.xml.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\drawable\\tile_bg.xml"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\mipmap-xhdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\mipmap-xhdpi\\ic_launcher.png"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\layout_activity_radio.xml.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\layout\\activity_radio.xml"
+    },
+    {
+        "merged": "com.example.bigping.app-debug-17:/layout_activity_browser.xml.flat",
+        "source": "com.example.bigping.app-main-19:/layout/activity_browser.xml"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\layout_activity_douyin.xml.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\layout\\activity_douyin.xml"
+    },
+    {
+        "merged": "com.example.bigping.app-debug-17:/layout_activity_main.xml.flat",
+        "source": "com.example.bigping.app-main-19:/layout/activity_main.xml"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\layout_activity_settings.xml.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\layout\\activity_settings.xml"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\layout_item_channel.xml.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\layout\\item_channel.xml"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\drawable_bg_gradient.xml.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\drawable\\bg_gradient.xml"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\layout_item_station.xml.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\layout\\item_station.xml"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\mipmap-xxhdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\mipmap-xxhdpi\\ic_launcher.png"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\mipmap-xxxhdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\mipmap-xxxhdpi\\ic_launcher.png"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\layout_activity_browser.xml.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\layout\\activity_browser.xml"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\drawable-nodpi_banner.png.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\drawable-nodpi\\banner.png"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\mipmap-hdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\mipmap-hdpi\\ic_launcher.png"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\layout_activity_livetv.xml.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\layout\\activity_livetv.xml"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\layout_item_bookmark.xml.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\layout\\item_bookmark.xml"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\layout_activity_main.xml.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\layout\\activity_main.xml"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\drawable_ic_launcher_bg.xml.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\drawable\\ic_launcher_bg.xml"
+    },
+    {
+        "merged": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-debug-17:\\mipmap-mdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\yangchuntian\\.gradle\\daemon\\8.10.2\\com.example.bigping.app-main-19:\\mipmap-mdpi\\ic_launcher.png"
+    }
+]

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 聚焦态：提亮底色 + 柔和蓝紫描边 -->
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/tile_bg_focused" />
+            <stroke android:width="3dp" android:color="@color/tile_border_focused" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+    <!-- GridView 遥控选中项是 selected 态（item 本身不聚焦），与聚焦同样式 -->
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/tile_bg_focused" />
+            <stroke android:width="3dp" android:color="@color/tile_border_focused" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/tile_bg" />
+            <stroke android:width="1dp" android:color="@color/tile_border" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+</selector>

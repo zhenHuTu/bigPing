@@ -1,0 +1,279 @@
+D:\study\h_work\bigPing\app\src\main\java\com\example\bigping\douyin\DouyinActivity.kt:273: Warning: Consider using WebViewCompat.getCurrentWebViewPackage instead which will support more devices. [WebViewApiAvailability]
+                val pkg = WebView.getCurrentWebViewPackage()
+                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "WebViewApiAvailability":
+   The androidx.webkit library is a static library you can add to your Android
+   application allowing you to use new APIs on older platform versions,
+   targeting more devices.
+
+   https://developer.android.com/reference/androidx/webkit/package-summary
+
+D:\study\h_work\bigPing\app\build.gradle:13: Warning: Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the android.os.Build.VERSION_CODES javadoc for details. [OldTargetApi]
+        targetSdk 33
+        ~~~~~~~~~~~~
+
+   Explanation for issues of type "OldTargetApi":
+   When your application runs on a version of Android that is more recent than
+   your targetSdkVersion specifies that it has been tested with, various
+   compatibility modes kick in. This ensures that your application continues
+   to work, but it may look out of place. For example, if the targetSdkVersion
+   is less than 14, your app may get an option button in the UI.
+
+   To fix this issue, set the targetSdkVersion to the highest available value.
+   Then test your app to make sure everything works correctly. You may want to
+   consult the compatibility notes to see what changes apply to each version
+   you are adding support for:
+   https://developer.android.com/reference/android/os/Build.VERSION_CODES.html
+   as well as follow this guide:
+   https://developer.android.com/distribute/best-practices/develop/target-sdk.
+   html
+
+   https://developer.android.com/distribute/best-practices/develop/target-sdk.html
+
+D:\study\h_work\bigPing\app\src\main\AndroidManifest.xml:34: Warning: Attribute usesCleartextTraffic is only used in API level 23 and higher (current min is 21) [UnusedAttribute]
+        android:usesCleartextTraffic="true">
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UnusedAttribute":
+   This check finds attributes set in XML files that were introduced in a
+   version newer than the oldest version targeted by your application (with
+   the minSdkVersion attribute).
+
+   This is not an error; the application will simply ignore the attribute.
+   However, if the attribute is important to the appearance or functionality
+   of your application, you should consider finding an alternative way to
+   achieve the same result with only available attributes, and then you can
+   optionally create a copy of the layout in a layout-vNN folder which will be
+   used on API NN or higher where you can take advantage of the newer
+   attribute.
+
+   Note: This check does not only apply to attributes. For example, some tags
+   can be unused too, such as the new <tag> element in layouts introduced in
+   API 21.
+
+D:\study\h_work\bigPing\app\build.gradle:36: Warning: A newer version of androidx.core:core-ktx than 1.13.1 is available: 1.19.1 [GradleDependency]
+    implementation 'androidx.core:core-ktx:1.13.1'
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\build.gradle:39: Warning: A newer version of androidx.media3:media3-exoplayer than 1.4.1 is available: 1.11.1 [GradleDependency]
+    implementation 'androidx.media3:media3-exoplayer:1.4.1'
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\build.gradle:40: Warning: A newer version of androidx.media3:media3-exoplayer-hls than 1.4.1 is available: 1.11.1 [GradleDependency]
+    implementation 'androidx.media3:media3-exoplayer-hls:1.4.1'
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\build.gradle:41: Warning: A newer version of androidx.media3:media3-datasource-okhttp than 1.4.1 is available: 1.11.1 [GradleDependency]
+    implementation 'androidx.media3:media3-datasource-okhttp:1.4.1'
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\build.gradle:43: Warning: A newer version of androidx.media3:media3-ui than 1.4.1 is available: 1.11.1 [GradleDependency]
+    implementation 'androidx.media3:media3-ui:1.4.1'
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\build.gradle:45: Warning: A newer version of androidx.media3:media3-session than 1.4.1 is available: 1.11.1 [GradleDependency]
+    implementation 'androidx.media3:media3-session:1.4.1'
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "GradleDependency":
+   This detector looks for usages of libraries where the version you are using
+   is not the current stable release. Using older versions is fine, and there
+   are cases where you deliberately want to stick with an older version.
+   However, you may simply not be aware that a more recent version is
+   available, and that is what this lint check helps find.
+
+D:\study\h_work\bigPing\app\src\main\AndroidManifest.xml:39: Warning: Should not restrict activity to fixed orientation. This may not be suitable for different form factors, causing the app to be letterboxed. [DiscouragedApi]
+            android:screenOrientation="landscape">
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\AndroidManifest.xml:51: Warning: Should not restrict activity to fixed orientation. This may not be suitable for different form factors, causing the app to be letterboxed. [DiscouragedApi]
+            android:screenOrientation="landscape" />
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\AndroidManifest.xml:56: Warning: Should not restrict activity to fixed orientation. This may not be suitable for different form factors, causing the app to be letterboxed. [DiscouragedApi]
+            android:screenOrientation="landscape" />
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\AndroidManifest.xml:62: Warning: Should not restrict activity to fixed orientation. This may not be suitable for different form factors, causing the app to be letterboxed. [DiscouragedApi]
+            android:screenOrientation="landscape" />
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\AndroidManifest.xml:67: Warning: Should not restrict activity to fixed orientation. This may not be suitable for different form factors, causing the app to be letterboxed. [DiscouragedApi]
+            android:screenOrientation="landscape" />
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\AndroidManifest.xml:73: Warning: Should not restrict activity to fixed orientation. This may not be suitable for different form factors, causing the app to be letterboxed. [DiscouragedApi]
+            android:screenOrientation="landscape" />
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "DiscouragedApi":
+   Discouraged APIs are allowed and are not deprecated, but they may be unfit
+   for common use (e.g. due to slow performance or subtle behavior).
+
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_browser.xml:6: Warning: Possible overdraw: Root element paints background @android:color/black with a theme that also paints a background (inferred theme is @style/Theme.BigPing) [Overdraw]
+    android:background="@android:color/black">
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_douyin.xml:6: Warning: Possible overdraw: Root element paints background @android:color/black with a theme that also paints a background (inferred theme is @style/Theme.BigPing) [Overdraw]
+    android:background="@android:color/black">
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "Overdraw":
+   If you set a background drawable on a root view, then you should use a
+   custom theme where the theme background is null. Otherwise, the theme
+   background will be painted first, only to have your custom background
+   completely cover it; this is called "overdraw".
+
+   NOTE: This detector relies on figuring out which layouts are associated
+   with which activities based on scanning the Java code, and it's currently
+   doing that using an inexact pattern matching algorithm. Therefore, it can
+   incorrectly conclude which activity the layout is associated with and then
+   wrongly complain that a background-theme is hidden.
+
+   If you want your custom background on multiple pages, then you should
+   consider making a custom theme with your custom background and just using
+   that theme instead of a root element background.
+
+   Of course it's possible that your custom drawable is translucent and you
+   want it to be mixed with the background. However, you will get better
+   performance if you pre-mix the background with your drawable and use that
+   resulting image or color as a custom theme background instead.
+
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_browser.xml:61: Warning: This LinearLayout layout or its FrameLayout parent is possibly unnecessary; transfer the background attribute to the other view [UselessParent]
+            <LinearLayout
+             ~~~~~~~~~~~~
+
+   Explanation for issues of type "UselessParent":
+   A layout with children that has no siblings, is not a scrollview or a root
+   layout, and does not have a background, can be removed and have its
+   children moved directly into the parent for a flatter and more efficient
+   layout hierarchy.
+
+D:\study\h_work\bigPing\app\src\main\java\com\example\bigping\douyin\DouyinActivity.kt:292: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+            "$hint\n当前地址：${webView.url ?: "(无)"}\n$advice"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\java\com\example\bigping\live\LiveTvActivity.kt:76: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            liveStatus.text = "播放失败，按 OK 重试或换台"
+                               ~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\java\com\example\bigping\live\LiveTvActivity.kt:163: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+                "$fav$num${channel.name}"
+                ~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\java\com\example\bigping\live\LiveTvActivity.kt:187: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+            text = "── $group ──"
+                   ~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\java\com\example\bigping\radio\RadioActivity.kt:445: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+            view.findViewById<TextView>(R.id.stationName).text = "$fav$num${station.name}"
+                                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "SetTextI18n":
+   When calling TextView#setText
+   * Never call Number#toString() to format numbers; it will not handle
+   fraction separators and locale-specific digits properly. Consider using
+   String#format with proper format specifications (%d or %f) instead.
+   * Do not pass a string literal (e.g. "Hello") to display text. Hardcoded
+   text can not be properly translated to other languages. Consider using
+   Android resource strings instead.
+   * Do not build messages by concatenating text chunks. Such messages can not
+   be properly translated.
+
+   https://developer.android.com/guide/topics/resources/localization.html
+
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_browser.xml:40: Warning: Hardcoded string "＋ 新页签", should use @string resource [HardcodedText]
+                android:text="＋ 新页签" />
+                ~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_browser.xml:45: Warning: Hardcoded string "✎ 输网址", should use @string resource [HardcodedText]
+                android:text="✎ 输网址" />
+                ~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_browser.xml:50: Warning: Hardcoded string "☆ 收藏本页", should use @string resource [HardcodedText]
+                android:text="☆ 收藏本页" />
+                ~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_browser.xml:73: Warning: Hardcoded string "收藏夹", should use @string resource [HardcodedText]
+                    android:text="收藏夹"
+                    ~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_browser.xml:93: Warning: Hardcoded string "OK 打开 · 长按删除收藏 · 顶栏可新建页签/输网址", should use @string resource [HardcodedText]
+                    android:text="OK 打开 · 长按删除收藏 · 顶栏可新建页签/输网址"
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_douyin.xml:32: Warning: Hardcoded string "网络异常", should use @string resource [HardcodedText]
+            android:text="网络异常"
+            ~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_douyin.xml:58: Warning: Hardcoded string "按 OK 重试", should use @string resource [HardcodedText]
+            android:text="按 OK 重试"
+            ~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_livetv.xml:21: Warning: Hardcoded string "电视直播", should use @string resource [HardcodedText]
+            android:text="电视直播"
+            ~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_livetv.xml:43: Warning: Hardcoded string "未在播放 · OK 选台，返回退出", should use @string resource [HardcodedText]
+            android:text="未在播放 · OK 选台，返回退出"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_main.xml:54: Warning: Hardcoded string "直播", should use @string resource [HardcodedText]
+                    android:text="直播"
+                    ~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_main.xml:59: Warning: Hardcoded string "电视频道", should use @string resource [HardcodedText]
+                    android:text="电视频道" />
+                    ~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_main.xml:90: Warning: Hardcoded string "浏览器", should use @string resource [HardcodedText]
+                    android:text="浏览器"
+                    ~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_main.xml:95: Warning: Hardcoded string "收藏夹 · 多页签", should use @string resource [HardcodedText]
+                    android:text="收藏夹 · 多页签" />
+                    ~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_radio.xml:36: Warning: Hardcoded string "🔍 蜻蜓FM · 节目搜索", should use @string resource [HardcodedText]
+            android:text="🔍 蜻蜓FM · 节目搜索"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_radio.xml:51: Warning: Hardcoded string "🌐 喜马拉雅 · 网页版", should use @string resource [HardcodedText]
+            android:text="🌐 喜马拉雅 · 网页版"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_radio.xml:65: Warning: Hardcoded string "⏲ 定时关闭", should use @string resource [HardcodedText]
+            android:text="⏲ 定时关闭"
+            ~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_radio.xml:90: Warning: Hardcoded string "未在播放 · OK 播放/切换，返回退出", should use @string resource [HardcodedText]
+        android:text="未在播放 · OK 播放/切换，返回退出"
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_settings.xml:34: Warning: Hardcoded string "光标速度", should use @string resource [HardcodedText]
+                    android:text="光标速度" />
+                    ~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_settings.xml:47: Warning: Hardcoded string "网页短视频源", should use @string resource [HardcodedText]
+                    android:text="网页短视频源" />
+                    ~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_settings.xml:60: Warning: Hardcoded string "抖音 UA 模式", should use @string resource [HardcodedText]
+                    android:text="抖音 UA 模式" />
+                    ~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_settings.xml:73: Warning: Hardcoded string "清理缓存（保留登录）", should use @string resource [HardcodedText]
+                    android:text="清理缓存（保留登录）" />
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_settings.xml:86: Warning: Hardcoded string "台单更新地址", should use @string resource [HardcodedText]
+                    android:text="台单更新地址" />
+                    ~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_settings.xml:99: Warning: Hardcoded string "立即更新台单", should use @string resource [HardcodedText]
+                    android:text="立即更新台单" />
+                    ~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_settings.xml:103: Warning: Hardcoded string "从上面的地址拉取", should use @string resource [HardcodedText]
+                    android:text="从上面的地址拉取" />
+                    ~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_settings.xml:112: Warning: Hardcoded string "直播清单来源（预置可选）", should use @string resource [HardcodedText]
+                    android:text="直播清单来源（预置可选）" />
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_settings.xml:125: Warning: Hardcoded string "立即更新直播清单", should use @string resource [HardcodedText]
+                    android:text="立即更新直播清单" />
+                    ~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_settings.xml:129: Warning: Hardcoded string "从上面的地址拉取", should use @string resource [HardcodedText]
+                    android:text="从上面的地址拉取" />
+                    ~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_settings.xml:138: Warning: Hardcoded string "鲜时光包名（抖音官方TV版）", should use @string resource [HardcodedText]
+                    android:text="鲜时光包名（抖音官方TV版）" />
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_settings.xml:151: Warning: Hardcoded string "恢复内置台单/频道", should use @string resource [HardcodedText]
+                    android:text="恢复内置台单/频道" />
+                    ~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_settings.xml:155: Warning: Hardcoded string "删除在线更新拉取的清单", should use @string resource [HardcodedText]
+                    android:text="删除在线更新拉取的清单" />
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\study\h_work\bigPing\app\src\main\res\layout\activity_settings.xml:164: Warning: Hardcoded string "OK 确认/切换，返回退出", should use @string resource [HardcodedText]
+        android:text="OK 确认/切换，返回退出"
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "HardcodedText":
+   Hardcoding text attributes directly in layout files is bad for several
+   reasons:
+
+   * When creating configuration variations (for example for landscape or
+   portrait) you have to repeat the actual text (and keep it up to date when
+   making changes)
+
+   * The application cannot be translated to other languages by just adding
+   new translations for existing string resources.
+
+   There are quickfixes to automatically extract this hardcoded string into a
+   resource lookup.
+
+0 errors, 54 warnings

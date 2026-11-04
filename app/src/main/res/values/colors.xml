@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_dark">#0E1120</color>
+    <color name="bg_gradient_start">#131A30</color>
+    <color name="bg_gradient_end">#0B0E1A</color>
+    <color name="tile_bg">#1B2236</color>
+    <color name="tile_border">#2C3550</color>
+    <color name="tile_bg_focused">#2B3A5E</color>
+    <color name="tile_border_focused">#6E8CFF</color>
+    <color name="text_primary">#F2F4F9</color>
+    <color name="text_secondary">#8E97AB</color>
+    <color name="accent">#FE2C55</color>
+    <color name="accent_radio">#4FC3F7</color>
+    <color name="status_ok">#66BB6A</color>
+    <color name="status_error">#EF5350</color>
+    <color name="cursor_color">#FFD54F</color>
+</resources>

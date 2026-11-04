@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<incidents format="6" by="lint 8.5.2" type="partial_results">
+    <map id="UnsafeIntentLaunch">
+            <map id="unprotected">
+                <entry
+                    name="com.example.bigping.MainActivity"
+                    boolean="true"/>
+            </map>
+    </map>
+    <map id="UnusedResources">
+        <entry
+            name="model"
+            string="color[bg_gradient_end(U),bg_gradient_start(U),tile_bg_focused(U),tile_border_focused(U),tile_bg(U),tile_border(U),bg_dark(U),text_primary(U),text_secondary(U),cursor_color(U),accent(U),accent_radio(U),status_ok(U),status_error(U)],drawable[banner(U),bg_gradient(U),tile_bg(U)],id[root(U),tabsContainer(U),btnNewTab(U),btnUrl(U),btnAddFav(U),contentFrame(U),bookmarkPage(U),bookmarkGrid(U),fullscreenContainer(U),modeHint(U),errorPage(U),errorHint(U),btnRetry(U),leftPanel(U),channelList(U),liveStatus(U),playerView(U),tileDouyin(U),tileDouyinSub(U),tileLive(U),tileRadio(U),tileYsc(U),tileSettings(U),entryQingting(U),entryXimalaya(U),entrySleepTimer(U),stationGrid(U),nowPlaying(U),rowSpeed(U),speedValue(U),rowShortSite(U),shortSiteValue(U),rowDouyinUa(U),douyinUaValue(U),rowClearCache(U),cacheValue(U),rowUpdateUrl(U),updateUrlValue(U),rowUpdateNow(U),rowLiveUrl(U),liveUrlValue(U),rowLiveUpdateNow(U),rowXsgPackage(U),xsgPackageValue(U),rowRestore(U),bookmarkName(D),channelName(U),stationName(U),stationStatus(U)],layout[activity_browser(U),activity_douyin(U),activity_livetv(U),activity_main(U),activity_radio(U),activity_settings(U),item_bookmark(U),item_channel(U),item_station(U)],mipmap[ic_launcher(U)],string[app_name(U),tile_douyin(U),tile_douyin_sub(U),tile_radio(U),tile_radio_sub(U),tile_settings(U),tile_settings_sub(U),hint_home(U)],style[Theme_BigPing(U),BrowserBtn(U),HomeTile(U),HomeTileInner(U),HomeTileTitle(U),HomeTileSub(U),SettingsRow(U),SettingsLabel(U),SettingsValue(U),BrowserTab(U)];f^0^1,10^2^3^4^5,42^6^55^f^7^8^9,43^f^7^8^10^9,44^f^7^8,45^f^4c^7^56^57^4d^a^58^4e^59^4f^b^50^51^52^53^8,46^f^4f^7^10^8,47^f^51^7^5a^5b^5c^8,48^10^7,49^10^7,4a^10^7^8,54^f^a,55^10^7,56^10,59^8,5a^10,5b^7,5c^8,5d^10;;;"/>
+    </map>
+
+</incidents>
