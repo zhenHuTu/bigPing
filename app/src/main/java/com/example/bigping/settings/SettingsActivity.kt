@@ -25,10 +25,15 @@ class SettingsActivity : Activity() {
     private lateinit var xsgPackageValue: TextView
     private lateinit var douyinUaValue: TextView
     private lateinit var shortSiteValue: TextView
+    private lateinit var remoteStyleValue: TextView
 
     private val speedNames = arrayOf("慢", "中", "快")
     private val uaModeNames = arrayOf("桌面版（默认）", "手机版（桌面版空白时用）")
     private val siteNames = arrayOf("抖音（有反爬易空白）", "快手（实测可开）", "红果短剧")
+    private val remoteStyleNames = arrayOf(
+        "标准（有节目+-键，节目键换集）",
+        "简约（仅方向键，菜单键三模式）"
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,6 +46,7 @@ class SettingsActivity : Activity() {
         xsgPackageValue = findViewById(R.id.xsgPackageValue)
         douyinUaValue = findViewById(R.id.douyinUaValue)
         shortSiteValue = findViewById(R.id.shortSiteValue)
+        remoteStyleValue = findViewById(R.id.remoteStyleValue)
 
         findViewById<View>(R.id.rowSpeed).setOnClickListener {
             val next = (SettingsStore.getCursorSpeedLevel(this) + 1) % 3
@@ -64,6 +70,16 @@ class SettingsActivity : Activity() {
             refreshShortSite()
             Toast.makeText(
                 this, "短视频源：${siteNames[next]}（重进视频生效）", Toast.LENGTH_LONG
+            ).show()
+        }
+
+        findViewById<View>(R.id.rowRemoteStyle).setOnClickListener {
+            val next = (SettingsStore.getRemoteStyle(this) + 1) % 2
+            SettingsStore.setRemoteStyle(this, next)
+            refreshRemoteStyle()
+            Toast.makeText(
+                this, "遥控器样式：${remoteStyleNames[next]}（重进视频/浏览器生效）",
+                Toast.LENGTH_LONG
             ).show()
         }
 
@@ -209,6 +225,11 @@ class SettingsActivity : Activity() {
         refreshXsgPackage()
         refreshDouyinUa()
         refreshShortSite()
+        refreshRemoteStyle()
+    }
+
+    private fun refreshRemoteStyle() {
+        remoteStyleValue.text = remoteStyleNames[SettingsStore.getRemoteStyle(this)]
     }
 
     private fun refreshShortSite() {

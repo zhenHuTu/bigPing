@@ -52,6 +52,19 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/rowRemoteStyle"
+                style="@style/SettingsRow">
+
+                <TextView
+                    style="@style/SettingsLabel"
+                    android:text="遥控器样式" />
+
+                <TextView
+                    android:id="@+id/remoteStyleValue"
+                    style="@style/SettingsValue" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/rowDouyinUa"
                 style="@style/SettingsRow">
 

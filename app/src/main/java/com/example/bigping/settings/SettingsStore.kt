@@ -18,6 +18,7 @@ object SettingsStore {
     private const val KEY_XSG_PACKAGE = "xsg_package"             // 鲜时光（抖音官方TV版）包名
     private const val KEY_DOUYIN_UA = "douyin_ua"                 // 0 桌面版 / 1 手机版
     private const val KEY_SHORT_SITE = "short_site"               // 网页短视频源：0 抖音 / 1 快手
+    private const val KEY_REMOTE_STYLE = "remote_style"           // 0 标准(有节目+-键) / 1 简约(仅方向键)
 
     /** 光标速度档位参数：初速 px/tick、每 tick 加速度、上限 px/tick */
     data class CursorSpeed(val base: Float, val accel: Float, val max: Float)
@@ -90,6 +91,15 @@ object SettingsStore {
 
     fun setShortSite(context: Context, site: Int) {
         prefs(context).edit().putInt(KEY_SHORT_SITE, site.coerceIn(0, 2)).apply()
+    }
+
+    /** 遥控器样式：0 标准（有节目+-键，菜单键两模式，节目键换集）；
+     *  1 简约（仅方向键，菜单键三模式循环，换集模式 ←/→ 换集）。默认简约 */
+    fun getRemoteStyle(context: Context): Int =
+        prefs(context).getInt(KEY_REMOTE_STYLE, 1).coerceIn(0, 1)
+
+    fun setRemoteStyle(context: Context, style: Int) {
+        prefs(context).edit().putInt(KEY_REMOTE_STYLE, style.coerceIn(0, 1)).apply()
     }
 
     // ---------- 浏览器收藏夹（\n 分隔的 "名称|地址" 行） ----------

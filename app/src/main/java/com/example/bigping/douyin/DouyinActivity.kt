@@ -145,13 +145,25 @@ class DouyinActivity : Activity() {
             // 前缀带站点名：一眼确认当前加载的是抖音还是快手（排查"旧包还是空白"用）
             val siteName = if (customUrl != null) "网页"
             else if (site == 1) "快手" else if (site == 2) "红果" else "抖音"
-            modeHint.text = if (mode == VirtualCursorController.MODE_CURSOR)
-                if (site == 2 && customUrl == null)
-                    "$siteName · 光标模式 · 节目+-换集"
-                else "$siteName · 光标模式 · 菜单键切回键盘"
-            else if (site == 2 && customUrl == null)
-                "$siteName · 键盘模式 · ←→或节目+-换集"
-            else "$siteName · 键盘模式 · 菜单键切换光标"
+            // 标准遥控（有节目+-键）提示节目键换集；简约遥控提示 ←/→（换集模式/键盘模式）
+            val hasChannelKeys = SettingsStore.getRemoteStyle(this) == 0
+            val hongguo = site == 2 && customUrl == null
+            modeHint.text = when (mode) {
+                VirtualCursorController.MODE_CURSOR ->
+                    if (hongguo && hasChannelKeys)
+                        "$siteName · 光标模式 · 节目+-换集"
+                    else "$siteName · 光标模式 · 菜单键切换"
+                VirtualCursorController.MODE_NAV ->
+                    if (hongguo) "$siteName · 换集模式 · ←→换集 · 菜单键切换"
+                    else if (customUrl == null)
+                        "$siteName · 换视频模式 · ←→上/下一条 · 菜单键切换"
+                    else "$siteName · 导航模式 · 菜单键切换"
+                else ->
+                    if (hongguo) "$siteName · 键盘模式 · " +
+                        (if (hasChannelKeys) "节目+-或←→换集" else "←→换集") +
+                        " · 菜单键切换"
+                    else "$siteName · 键盘模式 · 菜单键切换"
+            }
         }
         cursorController.restoreMode(SettingsStore.getInputMode(this))
 
@@ -326,31 +338,36 @@ class DouyinActivity : Activity() {
             }
         }
 
-        // 红果网页端换集：遥控「节目+/-」键两种模式下都生效（不占光标移动）；
-        // 键盘模式下 ←/→ 也可换集（光标模式下 ←/→ 留给光标移动）
-        if (::cursorController.isInitialized && customUrl == null && site == 2 &&
-            event.repeatCount == 0
-        ) {
-            val keyboard = cursorController.mode == VirtualCursorController.MODE_KEYBOARD
+        // 红果网页端换集：键盘/换集模式下 ←/→ 换集（光标模式下 ←/→ 留给光标移动）；
+        // 遥控「节目+/-」键（如有）任何模式都生效。
+        // 注意要拦截整条按键序列（含长按重复事件），不能只拦 repeatCount==0 的首次按下，
+        // 否则长按时后续重复事件漏给 WebView，页面一边换集一边横向滚动
+        if (::cursorController.isInitialized && customUrl == null && site == 2) {
+            val notCursor = cursorController.mode != VirtualCursorController.MODE_CURSOR
             val next = when (event.keyCode) {
                 KeyEvent.KEYCODE_CHANNEL_DOWN -> true
                 KeyEvent.KEYCODE_CHANNEL_UP -> false
-                KeyEvent.KEYCODE_DPAD_RIGHT -> if (keyboard) true else null
-                KeyEvent.KEYCODE_DPAD_LEFT -> if (keyboard) false else null
+                KeyEvent.KEYCODE_DPAD_RIGHT -> if (notCursor) true else null
+                KeyEvent.KEYCODE_DPAD_LEFT -> if (notCursor) false else null
                 else -> null
             }
             if (next != null && event.action == KeyEvent.ACTION_DOWN) {
-                clickHongguoNav(next)
+                if (event.repeatCount == 0) clickHongguoNav(next)
                 return true
             }
             if (next != null) return true  // 吃掉对应的 ACTION_UP
         }
 
-        // 抖音/快手：遥控「节目+/-」键两种模式下都当 ↓/↑ 用（切上/下一条视频）
+        // 抖音/快手换视频：遥控「节目+/-」键任意模式都当 ↓/↑ 用；
+        // 换集模式下 ←/→ = 上/下一条视频（转成 ↑/↓ 键盘事件发给网页，
+        // 抖音网页版原生支持 ↑/↓ 切视频；快手按页面滚动到下一条）
         if (::cursorController.isInitialized && customUrl == null && site != 2) {
+            val nav = cursorController.mode == VirtualCursorController.MODE_NAV
             val mapped = when (event.keyCode) {
                 KeyEvent.KEYCODE_CHANNEL_DOWN -> KeyEvent.KEYCODE_DPAD_DOWN
                 KeyEvent.KEYCODE_CHANNEL_UP -> KeyEvent.KEYCODE_DPAD_UP
+                KeyEvent.KEYCODE_DPAD_RIGHT -> if (nav) KeyEvent.KEYCODE_DPAD_DOWN else 0
+                KeyEvent.KEYCODE_DPAD_LEFT -> if (nav) KeyEvent.KEYCODE_DPAD_UP else 0
                 else -> 0
             }
             if (mapped != 0) {

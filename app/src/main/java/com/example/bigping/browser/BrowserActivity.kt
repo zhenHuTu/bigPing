@@ -303,8 +303,11 @@ class BrowserActivity : Activity() {
         cursorController?.destroy()
         val tab = tabs.getOrNull(current) ?: return
         cursorController = VirtualCursorController(tab.webView, cursorOverlay) { mode ->
-            modeHint.text = if (mode == VirtualCursorController.MODE_CURSOR)
-                "光标模式 · 菜单键切回键盘" else "键盘模式 · 菜单键切换光标"
+            modeHint.text = when (mode) {
+                VirtualCursorController.MODE_CURSOR -> "光标模式 · 菜单键切换"
+                VirtualCursorController.MODE_NAV -> "导航模式 · 菜单键切换"
+                else -> "键盘模式 · 菜单键切换"
+            }
         }
         cursorController?.restoreMode(SettingsStore.getInputMode(this))
     }

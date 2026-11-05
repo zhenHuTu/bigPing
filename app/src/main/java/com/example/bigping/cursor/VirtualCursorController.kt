@@ -13,14 +13,14 @@ import com.example.bigping.BuildConfig
 import com.example.bigping.settings.SettingsStore
 
 /**
- * 虚拟光标控制器：键盘/光标双模式。
+ * 虚拟光标控制器：键盘/光标/换集 三模式，菜单键循环切换。
  *
  * 键盘模式（默认，刷视频用）：方向键/OK 不拦截，作为键盘事件发给 WebView，
  *   抖音网页版原生支持方向键切换视频、回车播放。
  * 光标模式（点按钮/链接用）：方向键移动光标（长按加速），OK 在光标处合成触摸点击，
  *   按住 OK + 方向键 = 拖拽滚动网页。
- *
- * 菜单键（MENU）在两种模式间切换。
+ * 换集模式（MODE_NAV）：光标隐藏，按键行为同键盘模式；语义上留给 Activity
+ *   把 ←/→ 映射成"上一集/下一集"（红果等网页本身不响应方向键的站点）。
  */
 class VirtualCursorController(
     private val webView: WebView,
@@ -30,6 +30,12 @@ class VirtualCursorController(
     companion object {
         const val MODE_KEYBOARD = 0
         const val MODE_CURSOR = 1
+
+        /** 换集模式：光标隐藏，方向键/OK 全交给页面（←/→ 由 Activity 映射成换集）。
+         *  行为与键盘模式一致，只是语义和提示不同——遥控器没有多余按键时的折中 */
+        const val MODE_NAV = 2
+
+        private const val MODE_COUNT = 3
 
         private const val TAG = "VirtualCursor"
         private const val TICK_MS = 16L
@@ -85,8 +91,11 @@ class VirtualCursorController(
     }
 
     fun restoreMode(savedMode: Int) {
-        mode = savedMode
-        overlay.visible = (savedMode == MODE_CURSOR)
+        // 标准遥控（两模式）下，上次记住的换集模式回落到键盘模式
+        mode = if (SettingsStore.getRemoteStyle(webView.context) == 0 &&
+            savedMode == MODE_NAV
+        ) MODE_KEYBOARD else savedMode
+        overlay.visible = (mode == MODE_CURSOR)
         onModeChanged(mode)
     }
 
@@ -98,16 +107,19 @@ class VirtualCursorController(
             Log.d(TAG, "key=${event.keyCode} action=${event.action} mode=$mode")
         }
 
-        // 菜单键：切换模式（两种模式下都拦截）
+        // 菜单键：模式循环。简约遥控（仅方向键）= 键盘→光标→换集 三模式；
+        // 标准遥控（有节目+-键）= 键盘⇄光标 两模式（换集走节目键，不需要换集模式）
         if (event.keyCode == KeyEvent.KEYCODE_MENU && event.action == KeyEvent.ACTION_DOWN
             && event.repeatCount == 0
         ) {
-            setMode(if (mode == MODE_KEYBOARD) MODE_CURSOR else MODE_KEYBOARD)
+            val count = if (SettingsStore.getRemoteStyle(webView.context) == 0) 2
+            else MODE_COUNT
+            setMode((mode + 1) % count)
             return true
         }
 
-        if (mode == MODE_KEYBOARD) {
-            // 键盘模式：方向键/OK 全部放行给 WebView（网页版抖音原生支持键盘操作）
+        if (mode == MODE_KEYBOARD || mode == MODE_NAV) {
+            // 键盘/换集模式：方向键/OK 全部放行给 WebView（换集由 Activity 拦截 ←/→）
             return false
         }
 

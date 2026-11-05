@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 全局深蓝渐变背景：比纯色在电视上更有质感 -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient
-        android:angle="270"
-        android:startColor="@color/bg_gradient_start"
-        android:endColor="@color/bg_gradient_end" />
-</shape>
