@@ -146,7 +146,12 @@ class DouyinActivity : Activity() {
             val siteName = if (customUrl != null) "网页"
             else if (site == 1) "快手" else if (site == 2) "红果" else "抖音"
             modeHint.text = if (mode == VirtualCursorController.MODE_CURSOR)
-                "$siteName · 光标模式 · 菜单键切回键盘" else "$siteName · 键盘模式 · 菜单键切换光标"
+                if (site == 2 && customUrl == null)
+                    "$siteName · 光标模式 · 节目+-换集"
+                else "$siteName · 光标模式 · 菜单键切回键盘"
+            else if (site == 2 && customUrl == null)
+                "$siteName · 键盘模式 · ←→或节目+-换集"
+            else "$siteName · 键盘模式 · 菜单键切换光标"
         }
         cursorController.restoreMode(SettingsStore.getInputMode(this))
 
@@ -320,10 +325,70 @@ class DouyinActivity : Activity() {
                 }
             }
         }
+
+        // 红果网页端换集：遥控「节目+/-」键两种模式下都生效（不占光标移动）；
+        // 键盘模式下 ←/→ 也可换集（光标模式下 ←/→ 留给光标移动）
+        if (::cursorController.isInitialized && customUrl == null && site == 2 &&
+            event.repeatCount == 0
+        ) {
+            val keyboard = cursorController.mode == VirtualCursorController.MODE_KEYBOARD
+            val next = when (event.keyCode) {
+                KeyEvent.KEYCODE_CHANNEL_DOWN -> true
+                KeyEvent.KEYCODE_CHANNEL_UP -> false
+                KeyEvent.KEYCODE_DPAD_RIGHT -> if (keyboard) true else null
+                KeyEvent.KEYCODE_DPAD_LEFT -> if (keyboard) false else null
+                else -> null
+            }
+            if (next != null && event.action == KeyEvent.ACTION_DOWN) {
+                clickHongguoNav(next)
+                return true
+            }
+            if (next != null) return true  // 吃掉对应的 ACTION_UP
+        }
+
+        // 抖音/快手：遥控「节目+/-」键两种模式下都当 ↓/↑ 用（切上/下一条视频）
+        if (::cursorController.isInitialized && customUrl == null && site != 2) {
+            val mapped = when (event.keyCode) {
+                KeyEvent.KEYCODE_CHANNEL_DOWN -> KeyEvent.KEYCODE_DPAD_DOWN
+                KeyEvent.KEYCODE_CHANNEL_UP -> KeyEvent.KEYCODE_DPAD_UP
+                else -> 0
+            }
+            if (mapped != 0) {
+                webView.dispatchKeyEvent(KeyEvent(event.action, mapped))
+                return true
+            }
+        }
         if (::cursorController.isInitialized && cursorController.handleKeyEvent(event)) {
             return true
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    /** 红果换集：在页面里找文字为「上一集/下一集」的可点元素并点击 */
+    private fun clickHongguoNav(next: Boolean) {
+        val label = if (next) "下一集" else "上一集"
+        val js = """
+            (function(){
+              var els = document.querySelectorAll('a,button,div,span,li');
+              var fuzzy = null;
+              for (var i = 0; i < els.length; i++) {
+                var t = (els[i].innerText || '').trim();
+                if (t === '$label') { els[i].click(); return 'clicked-exact'; }
+                if (!fuzzy && t.indexOf('$label') === 0 && t.length <= 8) fuzzy = els[i];
+              }
+              if (fuzzy) { fuzzy.click(); return 'clicked-fuzzy'; }
+              return 'none';
+            })()
+        """.trimIndent()
+        webView.evaluateJavascript(js) { result ->
+            Log.i(TAG, "hongguo nav[$label] -> $result")
+            if (result?.contains("none") == true) {
+                android.widget.Toast.makeText(
+                    this, "页面没找到「$label」按钮，先用光标点进一部剧",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 
     override fun onPause() {
