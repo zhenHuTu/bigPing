@@ -80,14 +80,18 @@ cat version.json
 echo "== 6/6 发布到 gitee =="
 if [ -f gitee_token.txt ]; then
   TOKEN=$(tr -d ' \r\n' < gitee_token.txt)
+  # 中文说明走 UTF-8 文件传参（Windows 控制台直接传中文会编码错乱）
+  BODY_FILE=$(mktemp)
+  printf '%s' "$NOTES" > "$BODY_FILE"
   # 同名发行版已存在则复用，否则新建
   REL_ID=$(curl -s --max-time 30 "https://gitee.com/api/v5/repos/hutuxian/bigPing/releases/tags/$TAG" | python -c "import json,sys; print(json.load(sys.stdin).get('id',''))" 2>/dev/null || true)
   if [ -z "$REL_ID" ]; then
     REL_ID=$(curl -s --max-time 30 -X POST "https://gitee.com/api/v5/repos/hutuxian/bigPing/releases" \
       --form-string access_token="$TOKEN" --form-string tag_name="$TAG" --form-string name="$TAG" \
-      --form-string body="$NOTES" --form-string target_commitish=master \
+      -F "body=<$BODY_FILE" --form-string target_commitish=master \
       | python -c "import json,sys; print(json.load(sys.stdin).get('id',''))")
   fi
+  rm -f "$BODY_FILE"
   [ -n "$REL_ID" ] || { echo "创建发行版失败，请检查 token"; exit 1; }
   curl -s --max-time 300 -X POST "https://gitee.com/api/v5/repos/hutuxian/bigPing/releases/$REL_ID/attach_files" \
     --form-string access_token="$TOKEN" -F "file=@$APK" > /dev/null
