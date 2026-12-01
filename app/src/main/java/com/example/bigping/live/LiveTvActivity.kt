@@ -42,6 +42,9 @@ class LiveTvActivity : Activity() {
     private var player: ExoPlayer? = null
     private var channels: List<Channel> = emptyList()
     private var favorites: Set<String> = emptySet()
+
+    /** 体检标记失效的频道地址（标灰 ⚠，仍可尝试播放） */
+    private var deadChannels: Set<String> = emptySet()
     private var playingUrl: String? = null
     private var isFullscreen = false
     private var autoResumed = false
@@ -138,6 +141,7 @@ class LiveTvActivity : Activity() {
 
     private fun loadChannels() {
         favorites = SettingsStore.getFavorites(this, "live")
+        deadChannels = SettingsStore.getDeadChannels(this)
         // 清单可能很大（全球全量源上万台），读文件+解析放后台，避免卡住界面
         thread {
             val loaded = ChannelsLoader.load(this)
@@ -179,8 +183,16 @@ class LiveTvActivity : Activity() {
             val fav = if (url in favorites) "★ " else ""
             val num = if (channelOrdinal <= 9) "$channelOrdinal "
             else if (channelOrdinal == 10) "0 " else ""
-            item.findViewById<TextView>(R.id.channelName).text =
-                "$fav$num${channel.name}"
+            val dead = url in deadChannels
+            item.findViewById<TextView>(R.id.channelName).apply {
+                text = "$fav$num${channel.name}" + if (dead) " ⚠" else ""
+                setTextColor(
+                    ContextCompat.getColor(
+                        this@LiveTvActivity,
+                        if (dead) R.color.text_secondary else R.color.text_primary
+                    )
+                )
+            }
             item.setOnClickListener { play(url) }
             item.setOnLongClickListener {
                 toggleFavorite(url)
@@ -190,6 +202,7 @@ class LiveTvActivity : Activity() {
             channelList.addView(item)
         }
         updateStatus()
+        loadEpg()
 
         // 首次进页面自动续播上次频道（在线清单刷新回调不重复触发）
         if (!autoResumed) {
@@ -198,6 +211,41 @@ class LiveTvActivity : Activity() {
             if (last != null && channels.any { it.url == last }) {
                 play(last)
                 Toast.makeText(this, "续播上次频道", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    // ---------- EPG 节目单 ----------
+
+    /** 后台拉/读 EPG，按 tvg-id 匹配出每个频道"正在播/接下来"，填到列表副标题 */
+    private fun loadEpg() {
+        val ids = channels.map { it.tvgId }.filter { it.isNotBlank() }.toSet()
+        if (ids.isEmpty() || SettingsStore.getEpgUrl(this).isBlank()) return
+        thread {
+            EpgLoader.updateFromNetwork(this)
+            val map = EpgLoader.loadPrograms(this, ids)
+            runOnUiThread { if (!isDestroyed) applyEpg(map) }
+        }
+    }
+
+    private fun applyEpg(map: Map<String, List<EpgLoader.Program>>) {
+        if (map.isEmpty()) return
+        val now = System.currentTimeMillis()
+        channels.forEach { ch ->
+            if (ch.tvgId.isBlank()) return@forEach
+            val progs = map[ch.tvgId] ?: return@forEach
+            val item = itemViews[ch.url] ?: return@forEach
+            val current = progs.firstOrNull { it.startMs <= now && now < it.endMs }
+            val next = progs.firstOrNull { it.startMs >= now }
+            val text = when {
+                current != null && next != null ->
+                    "现在：${current.title} · 接下来：${next.title}"
+                current != null -> "现在：${current.title}"
+                next != null -> "接下来：${next.title}"
+                else -> ""
+            }
+            if (text.isNotEmpty()) {
+                item.findViewById<TextView>(R.id.channelEpg).text = text
             }
         }
     }
@@ -225,6 +273,9 @@ class LiveTvActivity : Activity() {
     private fun play(url: String) {
         val channel = channels.firstOrNull { it.url == url } ?: return
         playingUrl = url
+        if (url in deadChannels) {
+            Toast.makeText(this, "该频道体检标记失效，可能无法播放", Toast.LENGTH_SHORT).show()
+        }
         // 注意：不能在这里清 retriedUrl——自动重试也是走 play() 进来的，
         // 清了会导致失败→重试→失败→重试的死循环。播成功时由 onIsPlayingChanged 清。
         SettingsStore.setLastLiveChannel(this, url)

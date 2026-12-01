@@ -193,4 +193,73 @@ object SettingsStore {
             .putString("search_history", cur.take(8).joinToString("\n"))
             .apply()
     }
+
+    // ---------- 浏览器历史（\n 分隔的 "标题|地址" 行，最新在前，最多 20 条） ----------
+
+    fun getBrowserHistory(context: Context): List<Pair<String, String>> {
+        val raw = prefs(context).getString("browser_history", "") ?: ""
+        return raw.split("\n").mapNotNull { line ->
+            val i = line.indexOf('|')
+            if (i > 0) line.substring(0, i) to line.substring(i + 1) else null
+        }
+    }
+
+    fun addBrowserHistory(context: Context, title: String, url: String) {
+        if (url.isBlank() || url == "about:blank") return
+        val cur = getBrowserHistory(context).toMutableList()
+        cur.removeAll { it.second == url }   // 同地址去重，提到最前
+        cur.add(0, (title.ifBlank { url }).replace("|", " ") to url)
+        prefs(context).edit()
+            .putString("browser_history", cur.take(20).joinToString("\n") { "${it.first}|${it.second}" })
+            .apply()
+    }
+
+    fun clearBrowserHistory(context: Context) {
+        prefs(context).edit().remove("browser_history").apply()
+    }
+
+    // ---------- 首页瓷砖（逗号分隔的 id 列表，按顺序显示；不在列表里的隐藏） ----------
+
+    private const val DEFAULT_HOME_TILES = "douyin,hongguo,live,radio,browser"
+
+    fun getHomeTiles(context: Context): List<String> {
+        val raw = prefs(context).getString("home_tiles", DEFAULT_HOME_TILES)
+            ?: DEFAULT_HOME_TILES
+        val valid = raw.split(",").filter { it.isNotBlank() }.toMutableList()
+        // 1.2 新增"短剧"瓷砖：老配置没有时一次性补到"视频"后面（用户之后仍可隐藏）
+        if ("hongguo" !in valid && !prefs(context).getBoolean("home_tiles_hg_migrated", false)) {
+            prefs(context).edit().putBoolean("home_tiles_hg_migrated", true).apply()
+            val i = valid.indexOf("douyin")
+            valid.add(if (i >= 0) i + 1 else 0, "hongguo")
+            setHomeTiles(context, valid)
+        }
+        // 至少保留一块瓷砖，防止全隐藏后首页空掉
+        return valid.ifEmpty { listOf("douyin") }
+    }
+
+    fun setHomeTiles(context: Context, tiles: List<String>) {
+        prefs(context).edit()
+            .putString("home_tiles", tiles.joinToString(","))
+            // 用户一旦手动管过瓷砖，就视为已完成"短剧"瓷砖迁移（隐藏了也不再自动加回）
+            .putBoolean("home_tiles_hg_migrated", true)
+            .apply()
+    }
+
+    // ---------- EPG 节目单地址（XMLTV 格式，可从 m3u 头 url-tvg 自动带出） ----------
+
+    fun getEpgUrl(context: Context): String =
+        prefs(context).getString("epg_url", "") ?: ""
+
+    fun setEpgUrl(context: Context, url: String) {
+        prefs(context).edit().putString("epg_url", url.trim()).apply()
+    }
+
+    // ---------- 直播源体检：失效频道地址集合（内存外持久化，标灰用） ----------
+
+    fun getDeadChannels(context: Context): Set<String> =
+        prefs(context).getStringSet("live_dead", emptySet()) ?: emptySet()
+
+    fun setDeadChannels(context: Context, dead: Set<String>) {
+        prefs(context).edit().putStringSet("live_dead", dead).apply()
+    }
 }

@@ -8,7 +8,13 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class Channel(val name: String, val url: String, val group: String = "")
+data class Channel(
+    val name: String,
+    val url: String,
+    val group: String = "",
+    /** m3u 里的 tvg-id：EPG 节目单按它匹配频道 */
+    val tvgId: String = ""
+)
 
 /**
  * 电视直播频道清单加载：在线更新 > 外部存储覆盖 > assets 内置。
@@ -88,6 +94,8 @@ object ChannelsLoader {
             conn.disconnect()
 
             if (parse(body).isEmpty()) return false
+            // m3u 头带 x-tvg-url（EPG 地址）就自动带上，省得手配
+            extractEpgUrl(body)?.let { SettingsStore.setEpgUrl(context, it) }
             externalFile(context).writeText(body)
             Log.i(TAG, "channels updated from $url")
             true
@@ -95,6 +103,15 @@ object ChannelsLoader {
             Log.w(TAG, "update failed", it)
             false
         }
+    }
+
+    /** 从 m3u 头提取 EPG 地址：#EXTM3U x-tvg-url="https://.../e.xml" */
+    fun extractEpgUrl(text: String): String? {
+        val header = text.lineSequence()
+            .firstOrNull { it.trimStart { c -> c.code == 0xFEFF }.startsWith("#EXTM3U") }
+            ?: return null
+        return Regex("""(?:x-tvg-url|url-tvg)="([^"]+)"""")
+            .find(header)?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
     }
 
     fun parse(text: String): List<Channel> {
@@ -127,12 +144,15 @@ object ChannelsLoader {
         val result = mutableListOf<Channel>()
         var pendingName: String? = null
         var pendingGroup = ""
+        var pendingTvgId = ""
         for (line in text.lines()) {
             val l = line.trim()
             when {
                 l.startsWith("#EXTINF") -> {
-                    // #EXTINF:-1 tvg-logo="..." group-title="央视",CCTV-1
+                    // #EXTINF:-1 tvg-id="cctv1" tvg-logo="..." group-title="央视",CCTV-1
                     pendingGroup = Regex("""group-title="([^"]*)"""")
+                        .find(l)?.groupValues?.get(1) ?: ""
+                    pendingTvgId = Regex("""tvg-id="([^"]*)"""")
                         .find(l)?.groupValues?.get(1) ?: ""
                     pendingName = l.substringAfterLast(",", "").trim()
                         .ifBlank { null }
@@ -141,10 +161,11 @@ object ChannelsLoader {
                 l.isNotBlank() -> {
                     val name = pendingName ?: l
                     if (l.startsWith("http", ignoreCase = true)) {
-                        result.add(Channel(name, l, pendingGroup))
+                        result.add(Channel(name, l, pendingGroup, pendingTvgId))
                     }
                     pendingName = null
                     pendingGroup = ""
+                    pendingTvgId = ""
                 }
             }
         }

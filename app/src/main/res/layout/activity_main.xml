@@ -19,6 +19,7 @@
 
     <!-- 五个瓷砖等宽平分一行，任何屏幕宽度下全部可见，不需要滚动 -->
     <LinearLayout
+        android:id="@+id/tileRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal">
@@ -39,6 +40,24 @@
                     android:id="@+id/tileDouyinSub"
                     style="@style/HomeTileSub"
                     android:text="@string/tile_douyin_sub" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/tileHongguo"
+            style="@style/HomeTile"
+            android:layout_marginEnd="12dp">
+
+            <LinearLayout style="@style/HomeTileInner">
+
+                <TextView
+                    style="@style/HomeTileTitle"
+                    android:text="短剧"
+                    android:textColor="#EF5350" />
+
+                <TextView
+                    style="@style/HomeTileSub"
+                    android:text="红果·免网页" />
             </LinearLayout>
         </FrameLayout>
 

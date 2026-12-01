@@ -112,6 +112,7 @@ class RadioActivity : Activity() {
             )
         }
         findViewById<TextView>(R.id.entrySleepTimer).setOnClickListener { showSleepTimerDialog() }
+        findViewById<TextView>(R.id.entryWakeTimer).setOnClickListener { showWakeTimerDialog() }
         // 底部栏：空闲时点击 = 续播上次内容
         nowPlaying.setOnClickListener { resumeLastIfIdle() }
 
@@ -312,6 +313,34 @@ class RadioActivity : Activity() {
             .showTracked()
     }
 
+    // ---------- 定时开启 ----------
+
+    private fun showWakeTimerDialog() {
+        val remaining = WakeTimer.remainingMinutes()
+        val options = mutableListOf("15 分钟后", "30 分钟后", "60 分钟后", "90 分钟后")
+        if (remaining > 0) options.add("取消定时（剩 ${remaining} 分钟）")
+        val minutes = listOf(15, 30, 60, 90)
+        AlertDialog.Builder(this)
+            .setTitle(
+                if (remaining > 0) "定时开启（已设：剩 $remaining 分钟）"
+                else "定时开启（到点播放上次内容）"
+            )
+            .setItems(options.toTypedArray()) { _, which ->
+                if (which < minutes.size) {
+                    WakeTimer.set(this, minutes[which])
+                    Toast.makeText(
+                        this, "${minutes[which]} 分钟后自动播放上次听到的内容",
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else {
+                    WakeTimer.cancel()
+                    Toast.makeText(this, "已取消定时", Toast.LENGTH_SHORT).show()
+                }
+                updateStatuses()
+            }
+            .showTracked()
+    }
+
     // ---------- 蜻蜓FM 节目搜索 ----------
 
     /** 第一步：有搜索历史先给历史，否则直接弹输入框 */
@@ -495,11 +524,12 @@ class RadioActivity : Activity() {
         }
 
         val timer = SleepTimer.remainingMinutes().let { if (it > 0) " · ⏲${it}分钟后停" else "" }
+        val wake = WakeTimer.remainingMinutes().let { if (it > 0) " · ⏰${it}分钟后播" else "" }
         val current = stations.getOrNull(playingIndex)
         nowPlaying.text = when {
             // 播放失败要体现在底部提示里（点播没有列表行可标红）
             errorText != null ->
-                "播放失败：${onDemandTitle ?: current?.name ?: ""} · 重新选择播放"
+                "播放失败：${onDemandTitle ?: current?.name ?: ""} · 重新选择播放$wake"
             // 蜻蜓点播节目正在播放
             onDemandTitle != null &&
                 state != Player.STATE_IDLE && state != Player.STATE_ENDED ->
@@ -509,8 +539,8 @@ class RadioActivity : Activity() {
                 "正在播放：${current.name}$timer · 再按一次停止"
             else -> {
                 val last = SettingsStore.getLastRadio(this)
-                if (last != null) "未在播放 · 上次听到：${last.second} · 点这里续播"
-                else "未在播放 · OK 播放/切换，返回退出"
+                if (last != null) "未在播放 · 上次听到：${last.second} · 点这里续播$wake"
+                else "未在播放 · OK 播放/切换，返回退出$wake"
             }
         }
     }

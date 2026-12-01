@@ -79,6 +79,9 @@ class DouyinActivity : Activity() {
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
 
+    /** 网页请求里抓到的真实视频地址（mp4/m3u8），内置播放器兜底用 */
+    private var capturedVideoUrl: String? = null
+
     /** 持有引用：WebView.getWebChromeClient() 是 API 26+ 方法，minSdk 24 不能用 */
     private val chromeClient = object : WebChromeClient() {
         // 视频全屏支持
@@ -172,6 +175,23 @@ class DouyinActivity : Activity() {
             webView.reload()
         }
 
+        // 内置播放器兜底：网页播放器起不来时，用抓到的真实视频地址播
+        findViewById<View>(R.id.btnNativePlay).setOnClickListener {
+            val videoUrl = capturedVideoUrl ?: return@setOnClickListener
+            startActivity(
+                android.content.Intent(this, com.example.bigping.player.WebVideoPlayerActivity::class.java)
+                    .putExtra(com.example.bigping.player.WebVideoPlayerActivity.EXTRA_URL, videoUrl)
+                    .putExtra(
+                        com.example.bigping.player.WebVideoPlayerActivity.EXTRA_TITLE,
+                        webView.title ?: ""
+                    )
+                    .putExtra(
+                        com.example.bigping.player.WebVideoPlayerActivity.EXTRA_REFERER,
+                        webView.url ?: ""
+                    )
+            )
+        }
+
         webView.loadUrl(
             customUrl ?: when (site) {
                 1 -> KUAISHOU_HOME
@@ -205,10 +225,11 @@ class DouyinActivity : Activity() {
         // 站点：0 抖音 / 1 快手 / 2 红果；UA 模式：0 桌面版（默认）/ 1 手机版
         site = SettingsStore.getShortSite(this)
         val uaMode = SettingsStore.getDouyinUaMode(this)
-        // 自定义入口（喜马拉雅移动版等）用手机 UA；快手/红果始终桌面 UA——
-        // 红果对手机 UA 返回"下载App"落地页，桌面 UA 才是可浏览的完整站点
+        // 自定义入口（喜马拉雅移动版等）用手机 UA；快手始终桌面 UA；
+        // 抖音/红果按"UA 模式"设置走——红果桌面 UA 是完整站点（手机 UA 是下载App落地页），
+        // 但老电视 WebView 跑不动 PC 播放器时可切手机版试 H5 播放器
         val ua = if (customUrl != null) MOBILE_UA
-        else if (site == 1 || site == 2) DESKTOP_UA
+        else if (site == 1) DESKTOP_UA
         else if (uaMode == 1) MOBILE_UA else DESKTOP_UA
         Log.i(TAG, "site=$site uaMode=$uaMode ua=$ua")
         webView.settings.apply {
@@ -242,6 +263,19 @@ class DouyinActivity : Activity() {
                 return false
             }
 
+            override fun shouldInterceptRequest(
+                view: WebView,
+                request: WebResourceRequest
+            ): android.webkit.WebResourceResponse? {
+                // 抓真实视频地址：网页播放器起不来时用内置 ExoPlayer 播
+                val u = request.url.toString().lowercase()
+                if (u.contains(".mp4") || u.contains(".m3u8")) {
+                    Log.i(TAG, "video url captured: ${request.url}")
+                    view.post { onVideoUrlCaptured(request.url.toString()) }
+                }
+                return super.shouldInterceptRequest(view, request)
+            }
+
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                 errorPage.visibility = View.GONE
             }
@@ -265,6 +299,9 @@ class DouyinActivity : Activity() {
                 // 只处理主框架错误，子资源失败不弹错误页
                 if (failingUrl == view.url || view.url.isNullOrEmpty()) {
                     showErrorPage("网络异常：$description")
+                } else {
+                    // 子资源失败也记录：媒体/接口请求失败（SSL、DNS、重置）在这里现形
+                    Log.w(TAG, "subresource error $errorCode $description url=$failingUrl")
                 }
             }
 
@@ -279,6 +316,12 @@ class DouyinActivity : Activity() {
                     val siteName = if (customUrl != null) "网页"
                     else if (site == 1) "快手" else if (site == 2) "红果短剧" else "抖音"
                     showErrorPage("${siteName}网页版拒绝了访问（HTTP ${errorResponse.statusCode}）")
+                } else if (errorResponse.statusCode >= 400) {
+                    // 子资源失败也记录：播放器拉流 403/404 是"服务不可用"的头号嫌疑
+                    // （签名 URL 过期、CDN 拒绝、时钟不准都会在这里现形）
+                    Log.w(
+                        TAG, "HTTP ${errorResponse.statusCode} subresource: ${request.url}"
+                    )
                 }
             }
         }
@@ -295,6 +338,17 @@ class DouyinActivity : Activity() {
             }
         } else {
             Log.i(TAG, "WebView version query unavailable, SDK=${Build.VERSION.SDK_INT}")
+        }
+    }
+
+    /** 抓到视频地址：亮出"内置播放器"入口（网页播放器失败时的救命按钮） */
+    private fun onVideoUrlCaptured(url: String) {
+        if (url == capturedVideoUrl) return
+        capturedVideoUrl = url
+        val btn = findViewById<View>(R.id.btnNativePlay)
+        if (btn.visibility != View.VISIBLE) {
+            btn.visibility = View.VISIBLE
+            Log.i(TAG, "native play button shown for $url")
         }
     }
 

@@ -73,4 +73,24 @@
         android:paddingBottom="8dp"
         android:textColor="@color/cursor_color"
         android:textSize="22sp" />
+
+    <!-- 内置播放器入口：网页播放器起不来（老 WebView/服务不可用）时，
+         抓到真实视频地址后显示，用 App 自带 ExoPlayer 播放 -->
+    <TextView
+        android:id="@+id/btnNativePlay"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="24dp"
+        android:background="@drawable/tile_bg"
+        android:clickable="true"
+        android:focusable="true"
+        android:paddingStart="28dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="28dp"
+        android:paddingBottom="14dp"
+        android:text="▶ 用内置播放器看本页视频"
+        android:textColor="@color/cursor_color"
+        android:textSize="24sp"
+        android:visibility="gone" />
 </FrameLayout>

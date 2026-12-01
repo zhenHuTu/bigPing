@@ -65,12 +65,25 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/rowHomeTiles"
+                style="@style/SettingsRow">
+
+                <TextView
+                    style="@style/SettingsLabel"
+                    android:text="首页瓷砖管理" />
+
+                <TextView
+                    style="@style/SettingsValue"
+                    android:text="排序 / 显示隐藏" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/rowDouyinUa"
                 style="@style/SettingsRow">
 
                 <TextView
                     style="@style/SettingsLabel"
-                    android:text="抖音 UA 模式" />
+                    android:text="抖音/红果 UA 模式" />
 
                 <TextView
                     android:id="@+id/douyinUaValue"
@@ -143,6 +156,32 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/rowCheckLive"
+                style="@style/SettingsRow">
+
+                <TextView
+                    style="@style/SettingsLabel"
+                    android:text="直播源体检" />
+
+                <TextView
+                    style="@style/SettingsValue"
+                    android:text="逐个测活，失效频道标灰 ⚠" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/rowEpgUrl"
+                style="@style/SettingsRow">
+
+                <TextView
+                    style="@style/SettingsLabel"
+                    android:text="EPG 节目单地址" />
+
+                <TextView
+                    android:id="@+id/epgUrlValue"
+                    style="@style/SettingsValue" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/rowXsgPackage"
                 style="@style/SettingsRow">
 
@@ -152,6 +191,32 @@
 
                 <TextView
                     android:id="@+id/xsgPackageValue"
+                    style="@style/SettingsValue" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/rowHongguoTest"
+                style="@style/SettingsRow">
+
+                <TextView
+                    style="@style/SettingsLabel"
+                    android:text="红果原生链路自检" />
+
+                <TextView
+                    style="@style/SettingsValue"
+                    android:text="验证签名解析→播放全链路" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/rowCheckUpdate"
+                style="@style/SettingsRow">
+
+                <TextView
+                    style="@style/SettingsLabel"
+                    android:text="检查更新" />
+
+                <TextView
+                    android:id="@+id/checkUpdateValue"
                     style="@style/SettingsValue" />
             </LinearLayout>
 

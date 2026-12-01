@@ -18,3 +18,9 @@ local.properties
 # 临时文件
 .tmp_probe/
 *.log
+
+# 签名材料（绝不入库）
+keystore.properties
+*.keystore
+*.jks
+gitee_token.txt

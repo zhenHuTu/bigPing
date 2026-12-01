@@ -3,6 +3,14 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+// Release 签名参数放在 keystore.properties（本地文件，不入库）：
+// 四行：storeFile / storePassword / keyAlias / keyPassword
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystoreProps.load(new FileInputStream(keystorePropsFile))
+}
+
 android {
     namespace 'com.example.bigping'
     compileSdk 34
@@ -11,13 +19,29 @@ android {
         applicationId "com.example.bigping"
         minSdk 21
         targetSdk 33
-        versionCode 1
-        versionName "1.0"
+        versionCode 3
+        versionName "1.2"
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePropsFile.exists()) {
+                storeFile rootProject.file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
     }
 
     buildTypes {
         release {
-            minifyEnabled false
+            // 没配 keystore.properties 时打未签名包（仅本机调试装不了电视，需先签名）
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
@@ -47,4 +71,10 @@ dependencies {
     implementation 'androidx.media3:media3-ui:1.4.1'
     // 电台后台/熄屏播放（前台 Service + MediaSession）
     implementation 'androidx.media3:media3-session:1.4.1'
+
+    // 红果原生播放协议（com.hongguotv.core，移植自 hongguoTV，GPL-3.0-only）：
+    // okhttp 发签名请求，bouncycastle 提供 SM3 签名摘要，jsoup 解析搜索建议
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.79'
+    implementation 'org.jsoup:jsoup:1.23.2'
 }

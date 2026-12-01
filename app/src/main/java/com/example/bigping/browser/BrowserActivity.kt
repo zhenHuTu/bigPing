@@ -57,6 +57,7 @@ class BrowserActivity : Activity() {
     private lateinit var tabsContainer: LinearLayout
     private lateinit var bookmarkPage: View
     private lateinit var bookmarkGrid: GridView
+    private lateinit var historyGrid: GridView
     private lateinit var modeHint: TextView
     private lateinit var fullscreenContainer: FrameLayout
     private lateinit var cursorOverlay: CursorOverlayView
@@ -75,6 +76,7 @@ class BrowserActivity : Activity() {
         tabsContainer = findViewById(R.id.tabsContainer)
         bookmarkPage = findViewById(R.id.bookmarkPage)
         bookmarkGrid = findViewById(R.id.bookmarkGrid)
+        historyGrid = findViewById(R.id.historyGrid)
         modeHint = findViewById(R.id.modeHint)
         fullscreenContainer = findViewById(R.id.fullscreenContainer)
 
@@ -89,6 +91,7 @@ class BrowserActivity : Activity() {
 
         bookmarks = SettingsStore.getBookmarks(this).toMutableList()
         setupBookmarkGrid()
+        setupHistoryGrid()
 
         findViewById<View>(R.id.btnNewTab).setOnClickListener { addTab() }
         findViewById<View>(R.id.btnUrl).setOnClickListener { showUrlInput() }
@@ -149,6 +152,42 @@ class BrowserActivity : Activity() {
         Toast.makeText(this, "已收藏：$title", Toast.LENGTH_SHORT).show()
     }
 
+    // ---------- 最近访问 ----------
+
+    private fun setupHistoryGrid() {
+        findViewById<View>(R.id.historyLabel).setOnLongClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("清空最近访问")
+                .setPositiveButton("清空") { _, _ ->
+                    SettingsStore.clearBrowserHistory(this)
+                    refreshHistoryGrid()
+                }
+                .setNegativeButton("取消", null)
+                .show()
+            true
+        }
+        historyGrid.setOnItemClickListener { _, _, position, _ ->
+            openInCurrentTab(SettingsStore.getBrowserHistory(this)[position].second)
+        }
+        refreshHistoryGrid()
+    }
+
+    private fun refreshHistoryGrid() {
+        val history = SettingsStore.getBrowserHistory(this)
+        historyGrid.adapter = object : BaseAdapter() {
+            override fun getCount() = history.size
+            override fun getItem(position: Int) = history[position]
+            override fun getItemId(position: Int) = position.toLong()
+
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val view = convertView ?: LayoutInflater.from(this@BrowserActivity)
+                    .inflate(R.layout.item_bookmark, parent, false)
+                (view as TextView).text = history[position].first
+                return view
+            }
+        }
+    }
+
     // ---------- 页签 ----------
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -190,6 +229,9 @@ class BrowserActivity : Activity() {
                     val t = tabOf(view) ?: return
                     t.title = view.title?.takeIf { it.isNotBlank() } ?: url
                     rebuildTabStrip()
+                    // 记录历史（about:blank 等已在 store 里过滤）
+                    SettingsStore.addBrowserHistory(this@BrowserActivity, t.title, url)
+                    refreshHistoryGrid()
                 }
 
                 override fun onReceivedError(
