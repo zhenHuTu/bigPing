@@ -1,1 +1,5 @@
-# 一期暂不启用混淆，保留文件备用
+# 红果协议层与三方库：BouncyCastle 引用 JDK 内部类（Android 上不存在，仅告警）
+-dontwarn org.bouncycastle.**
+-dontwarn javax.naming.**
+-dontwarn javax.mail.**
+-dontwarn javax.activation.**

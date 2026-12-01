@@ -6,11 +6,12 @@
 #
 # 做的事：
 #   1. 从上游 hongguoTV 拉最新协议代码（走 jsdelivr 镜像，raw.githubusercontent 本机不通）
-#   2. 替换 app 里的 com.hongguotv.core 包
-#   3. 自动递增 versionCode，构建 release 包
-#   4. 更新 version.json
-#   5. 若根目录有 gitee_token.txt（私人令牌，gitignore 已排除），自动创建 gitee 发行版并上传 APK
-#   6. 打印剩余手动步骤（git push）
+#   2. 与本地逐个文件对比，无变动直接退出（不发版）
+#   3. 有变动才替换 app 里的 com.hongguotv.core 包
+#   4. 自动递增 versionCode，构建 release 包
+#   5. 更新 version.json
+#   6. 若根目录有 gitee_token.txt（私人令牌，gitignore 已排除），自动创建 gitee 发行版并上传 APK
+#   7. 打印剩余手动步骤（git push）
 set -e
 cd "$(dirname "$0")/.."
 
@@ -30,13 +31,34 @@ open('$SYNC_DIR/core_files.txt','w',newline='\n').write('\n'.join(paths))
 print(len(paths), 'files')
 "
 
-echo "== 2/6 下载并替换协议层 =="
+echo "== 2/6 下载上游并对比本地 =="
 while IFS= read -r p; do
   [ -z "$p" ] && continue
   f="$SYNC_DIR/core/$(basename "$p")"
   curl -s --max-time 60 "https://fastly.jsdelivr.net/gh/$UPSTREAM/$p" -o "$f"
   grep -q "package com.hongguotv.core" "$f" || { echo "下载异常: $p"; exit 1; }
 done < "$SYNC_DIR/core_files.txt"
+
+# 与本地协议层逐个文件对比：无变动则不发版（探测脚本 Probe.kt 不入库，排除对比）
+CHANGED=0
+for f in "$SYNC_DIR/core/"*.kt; do
+  b=$(basename "$f")
+  [ "$b" = "Probe.kt" ] && continue
+  if ! cmp -s "$f" "$CORE_DST/$b"; then
+    echo "变动: $b"
+    CHANGED=1
+  fi
+done
+# 本地有而上游已删除的文件也算变动
+for f in "$CORE_DST/"*.kt; do
+  b=$(basename "$f")
+  [ -f "$SYNC_DIR/core/$b" ] || { echo "上游已删除: $b"; CHANGED=1; }
+done
+if [ "$CHANGED" = "0" ]; then
+  echo "协议层与上游一致，无变动，不发版。"
+  exit 0
+fi
+
 rm -rf "$CORE_DST" && mkdir -p "$CORE_DST"
 cp "$SYNC_DIR/core/"*.kt "$CORE_DST/"
 rm -f "$CORE_DST/Probe.kt"
@@ -60,20 +82,25 @@ echo "== 4/6 构建 release =="
 APK="app/build/outputs/apk/release/app-release.apk"
 [ -f "$APK" ] || { echo "构建失败"; exit 1; }
 
-VER_CODE=$(grep -oP 'versionCode \K\d+' app/build.gradle)
-VER_NAME=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+# git-bash 的 grep -P 在当前 locale 下不可用，用 sed 提取版本号
+VER_CODE=$(sed -n 's/.*versionCode \([0-9][0-9]*\).*/\1/p' app/build.gradle | head -1)
+VER_NAME=$(sed -n 's/.*versionName "\([^"]*\)".*/\1/p' app/build.gradle | head -1)
 TAG="v$VER_NAME"
 SIZE=$(stat -c%s "$APK")
+[ -n "$VER_CODE" ] && [ -n "$VER_NAME" ] || { echo "版本号提取失败"; exit 1; }
 
 echo "== 5/6 更新 version.json =="
-cat > version.json <<EOF
-{
-  "versionCode": $VER_CODE,
-  "versionName": "$VER_NAME",
-  "notes": "$NOTES",
-  "url": "https://gitee.com/hutuxian/bigPing/releases/download/$TAG/app-release.apk",
-  "size": $SIZE
-}
+# 用 python 写 JSON，避免更新说明里的引号/中文破坏格式
+VERSION_CODE=$VER_CODE VERSION_NAME=$VER_NAME VERSION_TAG=$TAG APK_SIZE=$SIZE NOTES="$NOTES" python - <<'EOF'
+import json, os
+json.dump({
+    "versionCode": int(os.environ["VERSION_CODE"]),
+    "versionName": os.environ["VERSION_NAME"],
+    "notes": os.environ["NOTES"],
+    "url": "https://gitee.com/hutuxian/bigPing/releases/download/%s/app-release.apk" % os.environ["VERSION_TAG"],
+    "size": int(os.environ["APK_SIZE"]),
+}, open("version.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+open("version.json", "a", encoding="utf-8", newline="\n").write("\n")
 EOF
 cat version.json
 

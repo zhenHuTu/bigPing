@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <!-- 应用内更新下载的 APK -->
-    <cache-path name="update" path="." />
+    <!-- 应用内更新下载的 APK（仅 update 子目录，不暴露整个缓存） -->
+    <cache-path name="update" path="update/" />
 </paths>

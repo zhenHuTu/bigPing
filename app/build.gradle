@@ -44,6 +44,12 @@ android {
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+        // 排查用：与 release 相同签名但不压缩不混淆，定位"release 闪退"是否 R8 引起
+        releaseSafe {
+            initWith release
+            minifyEnabled false
+            shrinkResources false
+        }
     }
 
     compileOptions {

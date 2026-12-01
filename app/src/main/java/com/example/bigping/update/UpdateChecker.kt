@@ -50,7 +50,8 @@ object UpdateChecker {
 
     /** 后台线程下载 APK 到缓存目录；onProgress 回调 0..100（主线程安全由调用方保证） */
     fun download(context: Context, info: Info, onProgress: (Int) -> Unit): File {
-        val out = File(context.cacheDir, "update-${info.versionCode}.apk")
+        val dir = File(context.cacheDir, "update").apply { mkdirs() }
+        val out = File(dir, "update-${info.versionCode}.apk")
         val conn = (URL(info.url).openConnection() as HttpURLConnection).apply {
             connectTimeout = TIMEOUT_MS
             readTimeout = 60_000
