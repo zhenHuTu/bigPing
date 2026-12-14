@@ -1,7 +1,7 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2",
-  "notes": "红果短剧原生播放（免网页）+ 应用内自动更新",
-  "url": "https://gitee.com/hutuxian/bigPing/releases/download/v1.2/app-release.apk",
-  "size": 3383465
+  "versionCode": 4,
+  "versionName": "1.3",
+  "notes": "红果新增排行榜（综合/真人剧/漫剧/AI剧）与二级题材筛选、整页滚动不挡剧；修复搜索 HTTP 444、内置播放器按钮可点且缩小半透明",
+  "url": "https://gitee.com/hutuxian/bigPing/releases/download/v1.3/app-release.apk",
+  "size": 3471478
 }

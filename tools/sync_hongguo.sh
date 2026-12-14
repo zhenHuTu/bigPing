@@ -7,11 +7,13 @@
 # 做的事：
 #   1. 从上游 hongguoTV 拉最新协议代码（走 jsdelivr 镜像，raw.githubusercontent 本机不通）
 #   2. 与本地逐个文件对比，无变动直接退出（不发版）
-#   3. 有变动才替换 app 里的 com.hongguotv.core 包
-#   4. 自动递增 versionCode，构建 release 包
-#   5. 更新 version.json
-#   6. 若根目录有 gitee_token.txt（私人令牌，gitignore 已排除），自动创建 gitee 发行版并上传 APK
-#   7. 打印剩余手动步骤（git push）
+#   3. 有变动才替换 app 里的 com.hongguotv.core 包（替换前自动备份旧版）
+#   4. PC 探针验证整条链路 + 分类排行榜（四榜/整榜快照/二级题材筛选）；
+#      任何一项不过都自动回退协议层、不发版，无需人工收拾现场
+#   5. 自动递增 versionCode，构建 release 包
+#   6. 更新 version.json
+#   7. 若根目录有 gitee_token.txt（私人令牌，gitignore 已排除），自动创建 gitee 发行版并上传 APK
+#   8. 打印剩余手动步骤（git push）
 set -e
 cd "$(dirname "$0")/.."
 
@@ -20,7 +22,7 @@ UPSTREAM="tsukiyo-zero/hongguoTV@main"
 SYNC_DIR=".tmp_probe/sync"
 CORE_DST="app/src/main/java/com/hongguotv/core"
 
-echo "== 1/6 拉取上游文件清单 =="
+echo "== 1/8 拉取上游文件清单 =="
 mkdir -p "$SYNC_DIR/core"
 curl -s --max-time 60 "https://api.github.com/repos/tsukiyo-zero/hongguoTV/git/trees/main?recursive=1" -o "$SYNC_DIR/tree.json"
 python -c "
@@ -31,7 +33,7 @@ open('$SYNC_DIR/core_files.txt','w',newline='\n').write('\n'.join(paths))
 print(len(paths), 'files')
 "
 
-echo "== 2/6 下载上游并对比本地 =="
+echo "== 2/8 下载上游并对比本地 =="
 while IFS= read -r p; do
   [ -z "$p" ] && continue
   f="$SYNC_DIR/core/$(basename "$p")"
@@ -59,12 +61,31 @@ if [ "$CHANGED" = "0" ]; then
   exit 0
 fi
 
+# 替换前备份本地协议层：探针不过时自动回退，仓库始终保持可用状态
+rm -rf "$SYNC_DIR/core.bak"
+cp -r "$CORE_DST" "$SYNC_DIR/core.bak"
+
 rm -rf "$CORE_DST" && mkdir -p "$CORE_DST"
 cp "$SYNC_DIR/core/"*.kt "$CORE_DST/"
 rm -f "$CORE_DST/Probe.kt"
 echo "已更新 $(ls "$CORE_DST" | wc -l) 个文件"
 
-echo "== 3/6 递增版本号 =="
+echo "== 3/8 PC 探针验证（链路 + 分类排行榜）=="
+# 探针覆盖：首页/详情/签名解析/解密/搜索降级 + 四个榜单 + 整榜快照 + 二级题材筛选，
+# 每项都是硬断言，任一环不过即 PROBE-FAIL（含编译不过的 Kotlin 兼容问题）
+if ./gradlew.bat -q -p .tmp_probe run > "$SYNC_DIR/probe.log" 2>&1 && grep -q "PROBE-OK" "$SYNC_DIR/probe.log"; then
+  grep -E "^[0-9]+\.|^   " "$SYNC_DIR/probe.log" || true
+else
+  cat "$SYNC_DIR/probe.log"
+  echo ""
+  echo "探针验证失败：上游改动影响了播放链路或分类排行榜。"
+  rm -rf "$CORE_DST" && cp -r "$SYNC_DIR/core.bak" "$CORE_DST"
+  echo "已自动回退协议层到上一可用版本，本次不发版（App 功能不受影响）。"
+  echo "请把上面的失败信息发给开发端适配，适配后再执行本脚本。"
+  exit 1
+fi
+
+echo "== 4/8 递增版本号 =="
 python - <<'EOF'
 import re
 p = 'app/build.gradle'
@@ -77,7 +98,7 @@ open(p, 'w', encoding='utf-8', newline='\n').write(s)
 print(f'versionCode {code+1}, versionName 1.{int(minor)+1}')
 EOF
 
-echo "== 4/6 构建 release =="
+echo "== 5/8 构建 release =="
 ./gradlew.bat :app:assembleRelease -q
 APK="app/build/outputs/apk/release/app-release.apk"
 [ -f "$APK" ] || { echo "构建失败"; exit 1; }
@@ -89,7 +110,7 @@ TAG="v$VER_NAME"
 SIZE=$(stat -c%s "$APK")
 [ -n "$VER_CODE" ] && [ -n "$VER_NAME" ] || { echo "版本号提取失败"; exit 1; }
 
-echo "== 5/6 更新 version.json =="
+echo "== 6/8 更新 version.json =="
 # 用 python 写 JSON，避免更新说明里的引号/中文破坏格式
 VERSION_CODE=$VER_CODE VERSION_NAME=$VER_NAME VERSION_TAG=$TAG APK_SIZE=$SIZE NOTES="$NOTES" python - <<'EOF'
 import json, os
@@ -104,7 +125,7 @@ open("version.json", "a", encoding="utf-8", newline="\n").write("\n")
 EOF
 cat version.json
 
-echo "== 6/6 发布到 gitee =="
+echo "== 7/8 发布到 gitee =="
 if [ -f gitee_token.txt ]; then
   TOKEN=$(tr -d ' \r\n' < gitee_token.txt)
   # 中文说明走 UTF-8 文件传参（Windows 控制台直接传中文会编码错乱）

@@ -11,10 +11,13 @@ import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.GridView
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import com.example.bigping.R
 import com.hongguotv.core.CatalogPage
+import com.hongguotv.core.RankBoard
+import com.hongguotv.core.RankSnapshot
 import com.hongguotv.core.Series
 import kotlin.concurrent.thread
 
@@ -28,11 +31,15 @@ class HongguoActivity : Activity() {
     private lateinit var grid: GridView
     private lateinit var searchInput: EditText
     private lateinit var statusText: TextView
+    private lateinit var topicsRow: LinearLayout
 
     private val items = mutableListOf<Series>()
     private var hasMore = false
     private var page = 1
     private var keyword: String? = null   // null = 首页推荐模式
+    private var rankBoard: RankBoard? = null  // 非 null = 榜单模式（与 keyword 互斥）
+    private var snapshot: RankSnapshot? = null  // 榜单快照（整榜 100 部）
+    private var topic = ""                    // 榜单内选中的二级题材，空 = 全部
     private var loading = false
 
     private val adapter = object : BaseAdapter() {
@@ -68,13 +75,24 @@ class HongguoActivity : Activity() {
         grid = findViewById(R.id.seriesGrid)
         searchInput = findViewById(R.id.searchInput)
         statusText = findViewById(R.id.statusText)
+        topicsRow = findViewById(R.id.topicsRow)
         grid.adapter = adapter
 
         findViewById<View>(R.id.btnSearch).setOnClickListener { doSearch() }
         findViewById<View>(R.id.btnHome).setOnClickListener {
             keyword = null
+            rankBoard = null
             searchInput.setText("")
             reload()
+        }
+        // 官网公开热剧榜：综合 / 真人剧 / 漫剧 / AI 剧，按热度排序
+        mapOf(
+            R.id.btnRankAll to RankBoard.ALL,
+            R.id.btnRankReal to RankBoard.REAL,
+            R.id.btnRankComic to RankBoard.COMIC,
+            R.id.btnRankAi to RankBoard.AI,
+        ).forEach { (id, board) ->
+            findViewById<View>(id).setOnClickListener { loadBoard(board) }
         }
         searchInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
@@ -101,13 +119,108 @@ class HongguoActivity : Activity() {
             return
         }
         keyword = kw
+        rankBoard = null
         reload()
     }
 
     private fun reload() {
+        rankBoard = null
+        snapshot = null
+        topic = ""
+        buildTopicChips(emptyList())
         items.clear()
         adapter.notifyDataSetChanged()
         loadPage(1)
+    }
+
+    /** 榜单模式：整榜快照（约 100 部）一次拉全，二级题材在本地即时筛选 */
+    private fun loadBoard(board: RankBoard) {
+        if (loading) return
+        keyword = null
+        rankBoard = board
+        searchInput.setText("")
+        snapshot = null
+        topic = ""
+        buildTopicChips(emptyList())
+        items.clear()
+        adapter.notifyDataSetChanged()
+        loading = true
+        statusText.text = "正在加载${board.label}榜…"
+        thread {
+            try {
+                val snap = Hongguo.repository.rankSnapshot(board)
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    loading = false
+                    snapshot = snap
+                    hasMore = false
+                    page = 1
+                    items.addAll(snap.items)
+                    adapter.notifyDataSetChanged()
+                    buildTopicChips(snap.topics.take(10))
+                    statusText.text = "${board.label}榜 · 全部 · ${items.size} 部"
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    loading = false
+                    statusText.text = "加载失败：${e.message ?: "网络异常"}"
+                }
+            }
+        }
+    }
+
+    /** 二级题材筛选：纯本地过滤，无网络请求 */
+    private fun applyTopic(next: String) {
+        val snap = snapshot ?: return
+        topic = next
+        items.clear()
+        items.addAll(snap.filtered(next))
+        hasMore = false
+        adapter.notifyDataSetChanged()
+        buildTopicChips(snap.topics.take(10))
+        statusText.text = "${snap.board.label}榜 · ${next.ifEmpty { "全部" }} · ${items.size} 部"
+    }
+
+    private fun buildTopicChips(topics: List<String>) {
+        topicsRow.removeAllViews()
+        if (topics.isEmpty()) {
+            topicsRow.visibility = View.GONE
+            return
+        }
+        topicsRow.visibility = View.VISIBLE
+        val density = resources.displayMetrics.density
+        fun chip(id: String, label: String): TextView =
+            TextView(this).apply {
+                text = label
+                textSize = 20f
+                setTextColor(
+                    androidx.core.content.ContextCompat.getColor(
+                        this@HongguoActivity,
+                        if (id == topic) R.color.accent else R.color.text_primary
+                    )
+                )
+                setBackgroundResource(R.drawable.tile_bg)
+                val h = (20 * density).toInt()
+                val v = (10 * density).toInt()
+                setPadding(h, v, h, v)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { applyTopic(id) }
+            }
+        val margin = (12 * density).toInt()
+        topicsRow.addView(
+            chip("", "全部"),
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
+        for (t in topics) {
+            val lp = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { marginStart = margin }
+            topicsRow.addView(chip(t, t), lp)
+        }
     }
 
     private fun loadPage(target: Int) {
@@ -115,12 +228,15 @@ class HongguoActivity : Activity() {
         loading = true
         statusText.text = "正在加载…"
         val kw = keyword
+        val board = rankBoard
         thread {
             try {
                 val result: CatalogPage =
-                    if (kw == null) Hongguo.repository.home(target)
+                    if (kw != null)
                     // searchCatalog：官网完整搜索被反爬（403/444）时自动降级为联想剧集结果
-                    else Hongguo.repository.searchCatalog(kw, target)
+                        Hongguo.repository.searchCatalog(kw, target)
+                    else if (board != null) Hongguo.repository.rankPage(board, target)
+                    else Hongguo.repository.home(target)
                 runOnUiThread {
                     if (isDestroyed) return@runOnUiThread
                     loading = false
@@ -131,8 +247,11 @@ class HongguoActivity : Activity() {
                     page = target
                     adapter.notifyDataSetChanged()
                     statusText.text = if (items.isEmpty()) "没有找到内容，换个关键词试试"
-                    else (if (kw == null) "推荐 · 第 $page 页" else "「$kw」· 第 $page 页") +
-                        " · ${items.size} 部"
+                    else when {
+                        kw != null -> "「$kw」· 第 $page 页"
+                        board != null -> "${board.label}榜 · 第 $page 页"
+                        else -> "推荐 · 第 $page 页"
+                    } + " · ${items.size} 部"
                 }
             } catch (e: Exception) {
                 runOnUiThread {
