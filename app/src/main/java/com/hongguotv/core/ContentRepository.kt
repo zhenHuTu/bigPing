@@ -203,6 +203,7 @@ constructor(
     }
     private val site = "https://hongguoduanju.com"
     private val suggestionWebId = UUID.randomUUID().toString()
+    private val searchTitleSeparators = Regex("[\\p{P}\\s\\p{Z}]+")
 
     private data class SearchCursor(
         val searchId: String,
@@ -549,13 +550,7 @@ constructor(
         val clean = keyword.trim()
         if (clean.isEmpty()) return emptyList()
         require(clean.length <= 80)
-        val raw =
-            text(
-                "$site/incent_resource/suggestion?app_id=8662&web_id=$suggestionWebId&query=${Signer.encode(clean)}&count=8"
-            )
-        val rows = JSONObject(raw).optJSONArray("suggest_list") ?: throw IOException("搜索联想暂不可用")
-        return rows
-            .objects()
+        return searchSuggestionRows(clean)
             .map {
                 it.str("name").ifBlank {
                     it.optJSONArray("display_words")?.optString(0).orEmpty().trim()
@@ -564,6 +559,40 @@ constructor(
             .filter { it.isNotBlank() && it.length <= 80 }
             .distinct()
             .take(8)
+    }
+
+    private fun searchSuggestionRows(keyword: String): List<JSONObject> {
+        val raw = text(
+            "$site/incent_resource/suggestion?app_id=8662&web_id=$suggestionWebId&query=${Signer.encode(keyword)}&count=8"
+        )
+        return JSONObject(raw).optJSONArray("suggest_list")?.objects()
+            ?: throw IOException("搜索联想暂不可用")
+    }
+
+    // 官网完整搜索不可用时，首屏只展示联想接口提供的真实剧集。
+    fun searchCatalog(keyword: String, page: Int = 1): CatalogPage {
+        try {
+            return searchAll(keyword, page)
+        } catch (problem: ContentHttpException) {
+            if (page != 1 || problem.statusCode !in setOf(403, 444)) throw problem
+
+            val items = try {
+                valid(searchSuggestionRows(keyword.trim()).mapNotNull { it.optJSONObject("video_data") }.map(::card))
+            } catch (failure: Exception) {
+                RequestScope.ensureActive()
+                if (failure !is IOException && failure !is org.json.JSONException) throw failure
+                problem.addSuppressed(failure)
+                throw problem
+            }
+            RequestScope.ensureActive()
+            if (items.isEmpty()) throw problem
+            // 完整剧名优先，忽略标点和空格差异，其余结果保持服务端顺序。
+            val title = keyword.replace(searchTitleSeparators, "")
+            val (exact, related) = items.partition {
+                title.isNotEmpty() && it.title.replace(searchTitleSeparators, "").equals(title, ignoreCase = true)
+            }
+            return CatalogPage((exact + related).take(8), false)
+        }
     }
 
     /** The public website now loads cross-category results through its JSON endpoint. */
@@ -858,13 +887,17 @@ constructor(
         trace: PlaybackRequestTrace = PlaybackRequestTrace(),
         transport: OkHttpClient = http,
         strict: Boolean = false,
+        compat: Boolean = false,
     ): JSONObject? {
         val extra = mapOf(
             "video_id" to id, "video_id_type" to "0", "device_level" to "1",
             "need_all_video_definition" to "1", "need_mp4_align" to "0",
             "use_os_player" to "0", "video_platform" to "1024", "source" to "0",
             "from_video_id" to "",
-        )
+        ) +
+            // 官方播放器的兼容路径参数（issue #56 实测形态）。仅诊断旁路按需携带，
+            // 正式取源路径保持默认关闭。
+            if (compat) mapOf("codec_type" to "0", "force_codec" to "h264") else emptyMap()
         // One preferred request; the legacy path retains the bounded cross-host retry budget.
         for (host in listOf(PlayRetryPlan.hosts.first())) {
             val request = playbackRequest(
@@ -901,9 +934,9 @@ constructor(
     }
 
     /** 诊断旁路：返回原始 video_list 各档（含 bytevc2），不参与正式播放路径；relay 探针专用。 */
-    fun rawVideoModel(id: String): List<Rendition> {
+    fun rawVideoModel(id: String, compat: Boolean = false): List<Rendition> {
         require(id.matches(VidFormat.PATTERN))
-        val entry = tabVideoModel(id, playbackSession.profile(http)) ?: return emptyList()
+        val entry = tabVideoModel(id, playbackSession.profile(http), compat = compat) ?: return emptyList()
         val model = entry.optJSONObject("video_model") ?: JSONObject(entry.str("video_model"))
         return model.optJSONArray("video_list")?.objects().orEmpty().mapNotNull { row ->
             runCatching {

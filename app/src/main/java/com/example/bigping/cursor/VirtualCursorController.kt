@@ -190,7 +190,10 @@ class VirtualCursorController(
         ).apply {
             source = InputDevice.SOURCE_TOUCHSCREEN
         }
-        webView.dispatchTouchEvent(ev)
+        // 分发给整个根布局而不是只给 WebView：光标覆盖层自己不消费触摸，
+        // 坐标落在原生按钮（如"内置播放器"按钮）上时由它响应，其余落回 WebView
+        val target = overlay.parent as? android.view.ViewGroup ?: webView
+        target.dispatchTouchEvent(ev)
         ev.recycle()
     }
 

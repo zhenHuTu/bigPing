@@ -119,7 +119,8 @@ class HongguoActivity : Activity() {
             try {
                 val result: CatalogPage =
                     if (kw == null) Hongguo.repository.home(target)
-                    else Hongguo.repository.search(kw, target)
+                    // searchCatalog：官网完整搜索被反爬（403/444）时自动降级为联想剧集结果
+                    else Hongguo.repository.searchCatalog(kw, target)
                 runOnUiThread {
                     if (isDestroyed) return@runOnUiThread
                     loading = false
