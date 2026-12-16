@@ -1,0 +1,51 @@
+name: 红果上游每日同步与自动发布
+
+# 每天 UTC 22:00（北京时间 06:00）自动跑；也可在 Actions 页面手动 Run workflow。
+# 流程：以 gitee master 为准对齐 → 拉上游协议代码 → 无变动直接结束；
+# 有变动 → PC 探针硬验证（链路/搜索/四榜/题材）→ 不过则自动回退不发版；
+# 过 → 递增版本号 → 构建签名 release → 推送 gitee+GitHub → 创建 gitee 发行版。
+# 电视下次打开 App 自动提示升级。
+
+on:
+  schedule:
+    - cron: '0 22 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 以 gitee master 为准对齐（GitHub 镜像可能落后）
+        run: |
+          git fetch "https://oauth2:${{ secrets.GITEE_TOKEN }}@gitee.com/hutuxian/bigPing.git" master
+          git reset --hard FETCH_HEAD
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: 还原发布签名（keystore 存于 Secrets，不入库）
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > bigping.keystore
+          {
+            echo "storeFile=bigping.keystore"
+            echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}"
+            echo "keyAlias=bigping"
+            echo "keyPassword=${{ secrets.KEYSTORE_PASSWORD }}"
+          } > keystore.properties
+
+      - name: 同步上游 → 探针验证 → 构建 → 推送 → 发版
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          CLOUD: "1"
+        run: |
+          chmod +x gradlew
+          bash tools/sync_hongguo.sh "跟进上游红果协议修复（每日自动）"

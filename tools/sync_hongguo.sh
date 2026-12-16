@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# 红果协议层同步 + 发布一条龙：上游修复 → 本机一键跟进
+# 红果协议层同步 + 发布一条龙：上游修复 → 本机一键跟进（也支持 GitHub Actions 云端每日自动跑）
 #
 # 用法（Git Bash 里执行）：
 #   bash tools/sync_hongguo.sh "更新说明一句话"
+#
+# 云端模式（GitHub Actions）：设置环境变量 CLOUD=1 和 GITEE_TOKEN，
+#   脚本会在发版前自动 git commit + push（gitee 为主，GitHub 镜像同步）。
 #
 # 做的事：
 #   1. 从上游 hongguoTV 拉最新协议代码（走 jsdelivr 镜像，raw.githubusercontent 本机不通）
@@ -12,8 +15,8 @@
 #      任何一项不过都自动回退协议层、不发版，无需人工收拾现场
 #   5. 自动递增 versionCode，构建 release 包
 #   6. 更新 version.json
-#   7. 若根目录有 gitee_token.txt（私人令牌，gitignore 已排除），自动创建 gitee 发行版并上传 APK
-#   8. 打印剩余手动步骤（git push）
+#   7. 有 gitee token（环境变量 GITEE_TOKEN 或根目录 gitee_token.txt）自动创建 gitee 发行版并上传 APK
+#   8. 打印剩余手动步骤（git push；CLOUD=1 时已自动推送）
 set -e
 cd "$(dirname "$0")/.."
 
@@ -21,11 +24,26 @@ NOTES="${1:-跟进上游红果协议修复}"
 UPSTREAM="tsukiyo-zero/hongguoTV@main"
 SYNC_DIR=".tmp_probe/sync"
 CORE_DST="app/src/main/java/com/hongguotv/core"
+PROBE_DIR="probe"
+
+# 本机 Windows 用 gradlew.bat，云端 Linux 用 gradlew
+case "$(uname -s)" in
+  Linux*) GRADLEW=./gradlew ;;
+  *)      GRADLEW=./gradlew.bat ;;
+esac
+
+# 云端 runner 上可能只有 python3
+PYTHON=python
+command -v python >/dev/null 2>&1 || PYTHON=python3
+
+# gitee 令牌：优先环境变量（云端 Secrets），其次本地文件
+TOKEN="${GITEE_TOKEN:-}"
+[ -z "$TOKEN" ] && [ -f gitee_token.txt ] && TOKEN=$(tr -d ' \r\n' < gitee_token.txt)
 
 echo "== 1/8 拉取上游文件清单 =="
 mkdir -p "$SYNC_DIR/core"
 curl -s --max-time 60 "https://api.github.com/repos/tsukiyo-zero/hongguoTV/git/trees/main?recursive=1" -o "$SYNC_DIR/tree.json"
-python -c "
+"$PYTHON" -c "
 import json
 d = json.load(open('$SYNC_DIR/tree.json', encoding='utf-8'))
 paths = [t['path'] for t in d['tree'] if t['path'].startswith('kotlin-tv/core/src/main/kotlin/') and t['path'].endswith('.kt')]
@@ -73,7 +91,7 @@ echo "已更新 $(ls "$CORE_DST" | wc -l) 个文件"
 echo "== 3/8 PC 探针验证（链路 + 分类排行榜）=="
 # 探针覆盖：首页/详情/签名解析/解密/搜索降级 + 四个榜单 + 整榜快照 + 二级题材筛选，
 # 每项都是硬断言，任一环不过即 PROBE-FAIL（含编译不过的 Kotlin 兼容问题）
-if ./gradlew.bat -q -p .tmp_probe run > "$SYNC_DIR/probe.log" 2>&1 && grep -q "PROBE-OK" "$SYNC_DIR/probe.log"; then
+if "$GRADLEW" -q -p "$PROBE_DIR" run > "$SYNC_DIR/probe.log" 2>&1 && grep -q "PROBE-OK" "$SYNC_DIR/probe.log"; then
   grep -E "^[0-9]+\.|^   " "$SYNC_DIR/probe.log" || true
 else
   cat "$SYNC_DIR/probe.log"
@@ -86,7 +104,7 @@ else
 fi
 
 echo "== 4/8 递增版本号 =="
-python - <<'EOF'
+"$PYTHON" - <<'EOF'
 import re
 p = 'app/build.gradle'
 s = open(p, encoding='utf-8').read()
@@ -99,7 +117,7 @@ print(f'versionCode {code+1}, versionName 1.{int(minor)+1}')
 EOF
 
 echo "== 5/8 构建 release =="
-./gradlew.bat :app:assembleRelease -q
+"$GRADLEW" :app:assembleRelease -q
 APK="app/build/outputs/apk/release/app-release.apk"
 [ -f "$APK" ] || { echo "构建失败"; exit 1; }
 
@@ -112,7 +130,7 @@ SIZE=$(stat -c%s "$APK")
 
 echo "== 6/8 更新 version.json =="
 # 用 python 写 JSON，避免更新说明里的引号/中文破坏格式
-VERSION_CODE=$VER_CODE VERSION_NAME=$VER_NAME VERSION_TAG=$TAG APK_SIZE=$SIZE NOTES="$NOTES" python - <<'EOF'
+VERSION_CODE=$VER_CODE VERSION_NAME=$VER_NAME VERSION_TAG=$TAG APK_SIZE=$SIZE NOTES="$NOTES" "$PYTHON" - <<'EOF'
 import json, os
 json.dump({
     "versionCode": int(os.environ["VERSION_CODE"]),
@@ -125,19 +143,32 @@ open("version.json", "a", encoding="utf-8", newline="\n").write("\n")
 EOF
 cat version.json
 
+# 云端模式：先把版本号/协议层改动提交并推送（gitee 为主仓库，GitHub 镜像同步），
+# 再创建发行版，保证发行版 tag 落在包含本次改动的提交之后
+if [ "$CLOUD" = "1" ]; then
+  echo "== 云端：自动提交并推送 =="
+  git config user.name "糊涂仙"
+  git config user.email "hutuxian@users.noreply.gitee.com"
+  git add -A
+  git commit -m "$NOTES
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>"
+  git push "https://oauth2:${TOKEN}@gitee.com/hutuxian/bigPing.git" master
+  git push origin master || echo "（GitHub 镜像推送失败，不影响发版）"
+fi
+
 echo "== 7/8 发布到 gitee =="
-if [ -f gitee_token.txt ]; then
-  TOKEN=$(tr -d ' \r\n' < gitee_token.txt)
+if [ -n "$TOKEN" ]; then
   # 中文说明走 UTF-8 文件传参（Windows 控制台直接传中文会编码错乱）
   BODY_FILE=$(mktemp)
   printf '%s' "$NOTES" > "$BODY_FILE"
   # 同名发行版已存在则复用，否则新建
-  REL_ID=$(curl -s --max-time 30 "https://gitee.com/api/v5/repos/hutuxian/bigPing/releases/tags/$TAG" | python -c "import json,sys; print(json.load(sys.stdin).get('id',''))" 2>/dev/null || true)
+  REL_ID=$(curl -s --max-time 30 "https://gitee.com/api/v5/repos/hutuxian/bigPing/releases/tags/$TAG" | "$PYTHON" -c "import json,sys; print(json.load(sys.stdin).get('id',''))" 2>/dev/null || true)
   if [ -z "$REL_ID" ]; then
     REL_ID=$(curl -s --max-time 30 -X POST "https://gitee.com/api/v5/repos/hutuxian/bigPing/releases" \
       --form-string access_token="$TOKEN" --form-string tag_name="$TAG" --form-string name="$TAG" \
       -F "body=<$BODY_FILE" --form-string target_commitish=master \
-      | python -c "import json,sys; print(json.load(sys.stdin).get('id',''))")
+      | "$PYTHON" -c "import json,sys; print(json.load(sys.stdin).get('id',''))")
   fi
   rm -f "$BODY_FILE"
   [ -n "$REL_ID" ] || { echo "创建发行版失败，请检查 token"; exit 1; }
@@ -145,11 +176,15 @@ if [ -f gitee_token.txt ]; then
     --form-string access_token="$TOKEN" -F "file=@$APK" > /dev/null
   echo "已上传 APK 到发行版 $TAG"
 else
-  echo "（无 gitee_token.txt，跳过自动发布）"
+  echo "（无 gitee token，跳过自动发布）"
 fi
 
 echo ""
-echo "===== 剩余手动步骤 ====="
-echo "1. git add -A && git commit -m \"$NOTES\" && git push"
-[ -f gitee_token.txt ] || echo "2. 到 gitee 网页创建发行版 $TAG 并上传 $APK"
-echo "3. 电视下次打开 App 会提示升级（或 设置 → 检查更新）"
+if [ "$CLOUD" = "1" ]; then
+  echo "===== 云端流程完成：已推送并发布 $TAG，电视下次打开 App 会提示升级 ====="
+else
+  echo "===== 剩余手动步骤 ====="
+  echo "1. git add -A && git commit -m \"$NOTES\" && git push"
+  [ -n "$TOKEN" ] || echo "2. 到 gitee 网页创建发行版 $TAG 并上传 $APK"
+  echo "3. 电视下次打开 App 会提示升级（或 设置 → 检查更新）"
+fi
