@@ -30,7 +30,8 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      - name: 接受 Android SDK 许可（ubuntu runner 已自带 SDK）
+        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
 
       - name: 还原发布签名（keystore 存于 Secrets，不入库）
         run: |
