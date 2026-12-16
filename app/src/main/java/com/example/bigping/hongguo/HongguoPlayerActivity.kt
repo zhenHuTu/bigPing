@@ -30,6 +30,10 @@ class HongguoPlayerActivity : Activity() {
         const val EXTRA_TITLE = "extra_title"
         const val EXTRA_EPISODES = "extra_episodes"
         const val EXTRA_INDEX = "extra_index"
+        // 可选：传入剧集信息后，每次成功加载一集自动写入"看过"（继续看用）
+        const val EXTRA_SERIES_ID = "extra_series_id"
+        const val EXTRA_COVER = "extra_cover"
+        const val EXTRA_BADGE = "extra_badge"
 
         private const val SEEK_MS = 10_000L
     }
@@ -42,6 +46,9 @@ class HongguoPlayerActivity : Activity() {
     private lateinit var title: String
     private lateinit var episodes: List<String>
     private var index = 0
+    private var seriesId = ""
+    private var cover = ""
+    private var badge = ""
 
     /** 换集/退出时丢弃落后的加载结果 */
     @Volatile
@@ -72,6 +79,9 @@ class HongguoPlayerActivity : Activity() {
         title = intent.getStringExtra(EXTRA_TITLE).orEmpty()
         episodes = intent.getStringArrayExtra(EXTRA_EPISODES)?.toList().orEmpty()
         index = intent.getIntExtra(EXTRA_INDEX, 0)
+        seriesId = intent.getStringExtra(EXTRA_SERIES_ID).orEmpty()
+        cover = intent.getStringExtra(EXTRA_COVER).orEmpty()
+        badge = intent.getStringExtra(EXTRA_BADGE).orEmpty()
         if (episodes.isEmpty() || index !in episodes.indices) {
             Toast.makeText(this, "没有可播放的剧集", Toast.LENGTH_LONG).show()
             finish()
@@ -107,6 +117,13 @@ class HongguoPlayerActivity : Activity() {
                         }
                     playerView.player = player
                     playerStatus.text = "缓冲中：${episodeLabel()}"
+                    // 成功加载一集即写入"看过"：自动连播也能记下最新进度
+                    if (seriesId.isNotBlank()) {
+                        HongguoLibrary.recordWatched(
+                            com.hongguotv.core.Series(seriesId, title, cover, "", badge),
+                            target, episodes.size
+                        )
+                    }
                 }
             } catch (e: Exception) {
                 runOnUiThread {

@@ -139,6 +139,34 @@
             android:text="AI 剧"
             android:textColor="@color/text_primary"
             android:textSize="24sp" />
+
+        <TextView
+            android:id="@+id/btnWatched"
+            style="@style/HomeTileSub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="32dp"
+            android:background="@drawable/tile_bg"
+            android:clickable="true"
+            android:focusable="true"
+            android:padding="16dp"
+            android:text="看过"
+            android:textColor="@color/text_primary"
+            android:textSize="24sp" />
+
+        <TextView
+            android:id="@+id/btnFav"
+            style="@style/HomeTileSub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:background="@drawable/tile_bg"
+            android:clickable="true"
+            android:focusable="true"
+            android:padding="16dp"
+            android:text="收藏"
+            android:textColor="@color/text_primary"
+            android:textSize="24sp" />
     </LinearLayout>
 
     <HorizontalScrollView

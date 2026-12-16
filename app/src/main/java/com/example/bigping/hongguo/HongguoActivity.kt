@@ -40,6 +40,8 @@ class HongguoActivity : Activity() {
     private var rankBoard: RankBoard? = null  // 非 null = 榜单模式（与 keyword 互斥）
     private var snapshot: RankSnapshot? = null  // 榜单快照（整榜 100 部）
     private var topic = ""                    // 榜单内选中的二级题材，空 = 全部
+    private var localMode: String? = null     // "watched"=看过 / "fav"=收藏（本地数据，无网络）
+    private var watchedList: List<HongguoLibrary.Watched> = emptyList()
     private var loading = false
 
     private val adapter = object : BaseAdapter() {
@@ -71,6 +73,7 @@ class HongguoActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_hongguo)
         CoverLoader.init(this)
+        HongguoLibrary.init(this)
 
         grid = findViewById(R.id.seriesGrid)
         searchInput = findViewById(R.id.searchInput)
@@ -82,9 +85,12 @@ class HongguoActivity : Activity() {
         findViewById<View>(R.id.btnHome).setOnClickListener {
             keyword = null
             rankBoard = null
+            localMode = null
             searchInput.setText("")
             reload()
         }
+        findViewById<View>(R.id.btnWatched).setOnClickListener { loadLocal("watched") }
+        findViewById<View>(R.id.btnFav).setOnClickListener { loadLocal("fav") }
         // 官网公开热剧榜：综合 / 真人剧 / 漫剧 / AI 剧，按热度排序
         mapOf(
             R.id.btnRankAll to RankBoard.ALL,
@@ -104,12 +110,20 @@ class HongguoActivity : Activity() {
         grid.setOnItemClickListener { _, _, position, _ ->
             if (position >= items.size) {
                 loadPage(page + 1)
+            } else if (localMode == "watched") {
+                resumeWatched(position)
             } else {
                 openDetail(items[position])
             }
         }
 
         reload()
+    }
+
+    /** 从播放器返回时刷新本地列表：续播进度、取消收藏立即生效 */
+    override fun onResume() {
+        super.onResume()
+        if (::grid.isInitialized) localMode?.let(::loadLocal)
     }
 
     private fun doSearch() {
@@ -120,11 +134,13 @@ class HongguoActivity : Activity() {
         }
         keyword = kw
         rankBoard = null
+        localMode = null
         reload()
     }
 
     private fun reload() {
         rankBoard = null
+        localMode = null
         snapshot = null
         topic = ""
         buildTopicChips(emptyList())
@@ -133,11 +149,63 @@ class HongguoActivity : Activity() {
         loadPage(1)
     }
 
+    /** 看过 / 收藏：纯本地数据，不请求网络 */
+    private fun loadLocal(mode: String) {
+        keyword = null
+        rankBoard = null
+        snapshot = null
+        topic = ""
+        buildTopicChips(emptyList())
+        searchInput.setText("")
+        localMode = mode
+        hasMore = false
+        page = 1
+        items.clear()
+        if (mode == "watched") {
+            watchedList = HongguoLibrary.watched()
+            items.addAll(watchedList.map { it.toSeries() })
+        } else {
+            items.addAll(HongguoLibrary.favorites().map { it.toSeries() })
+        }
+        adapter.notifyDataSetChanged()
+        statusText.text =
+            if (items.isEmpty())
+                if (mode == "watched") "还没有观看记录，看过的剧会自动出现在这里"
+                else "还没有收藏，点剧后的选集弹窗里可收藏"
+            else "${if (mode == "watched") "看过" else "收藏"} · ${items.size} 部"
+    }
+
+    /** 看过列表点击 → 直接从上次那集续播（跳过选集弹窗） */
+    private fun resumeWatched(position: Int) {
+        val w = watchedList.getOrNull(position) ?: return
+        Toast.makeText(this, "正在续播《${s(w.title)}》第 ${w.episodeIndex + 1} 集…", Toast.LENGTH_SHORT).show()
+        thread {
+            try {
+                val detail = Hongguo.repository.detail(w.id)
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    startPlayer(
+                        detail.series,
+                        detail.episodes,
+                        w.episodeIndex.coerceIn(0, detail.episodes.size - 1)
+                    )
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    if (!isDestroyed) Toast.makeText(
+                        this, "详情加载失败：${e.message ?: "网络异常"}", Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+    }
+
     /** 榜单模式：整榜快照（约 100 部）一次拉全，二级题材在本地即时筛选 */
     private fun loadBoard(board: RankBoard) {
         if (loading) return
         keyword = null
         rankBoard = board
+        localMode = null
         searchInput.setText("")
         snapshot = null
         topic = ""
@@ -271,7 +339,7 @@ class HongguoActivity : Activity() {
                 val detail = Hongguo.repository.detail(series.id)
                 runOnUiThread {
                     if (isDestroyed) return@runOnUiThread
-                    showEpisodeDialog(detail.series.title, detail.episodes)
+                    showEpisodeDialog(detail.series, detail.episodes)
                 }
             } catch (e: Exception) {
                 runOnUiThread {
@@ -283,7 +351,20 @@ class HongguoActivity : Activity() {
         }
     }
 
-    private fun showEpisodeDialog(title: String, episodes: List<String>) {
+    private fun startPlayer(series: Series, episodes: List<String>, index: Int) {
+        startActivity(
+            Intent(this, HongguoPlayerActivity::class.java)
+                .putExtra(HongguoPlayerActivity.EXTRA_TITLE, series.title)
+                .putExtra(HongguoPlayerActivity.EXTRA_EPISODES, episodes.toTypedArray())
+                .putExtra(HongguoPlayerActivity.EXTRA_INDEX, index)
+                .putExtra(HongguoPlayerActivity.EXTRA_SERIES_ID, series.id)
+                .putExtra(HongguoPlayerActivity.EXTRA_COVER, series.cover)
+                .putExtra(HongguoPlayerActivity.EXTRA_BADGE, series.badge)
+        )
+    }
+
+    private fun showEpisodeDialog(series: Series, episodes: List<String>) {
+        val title = series.title
         val episodeGrid = GridView(this).apply {
             numColumns = 8
             verticalSpacing = 16
@@ -294,7 +375,18 @@ class HongguoActivity : Activity() {
             .setTitle("$title（共 ${episodes.size} 集）")
             .setView(episodeGrid)
             .setNegativeButton("返回", null)
+            .setNeutralButton(
+                if (HongguoLibrary.isFavorite(series.id)) "★ 取消收藏" else "☆ 收藏", null
+            )
             .show()
+        // 收藏按钮不关闭弹窗，只切换状态
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { btn ->
+            val fav = HongguoLibrary.toggleFavorite(series)
+            (btn as android.widget.Button).text = if (fav) "★ 取消收藏" else "☆ 收藏"
+            Toast.makeText(this, if (fav) "已收藏" else "已取消收藏", Toast.LENGTH_SHORT).show()
+        }
+        // 在收藏列表里取消收藏后，关掉弹窗刷新列表
+        dialog.setOnDismissListener { localMode?.let(::loadLocal) }
         episodeGrid.adapter = object : BaseAdapter() {
             override fun getCount() = episodes.size
             override fun getItem(position: Int) = episodes[position]
@@ -315,12 +407,7 @@ class HongguoActivity : Activity() {
         }
         episodeGrid.setOnItemClickListener { _, _, position, _ ->
             dialog.dismiss()
-            startActivity(
-                Intent(this, HongguoPlayerActivity::class.java)
-                    .putExtra(HongguoPlayerActivity.EXTRA_TITLE, title)
-                    .putExtra(HongguoPlayerActivity.EXTRA_EPISODES, episodes.toTypedArray())
-                    .putExtra(HongguoPlayerActivity.EXTRA_INDEX, position)
-            )
+            startPlayer(series, episodes, position)
         }
         episodeGrid.post { episodeGrid.requestFocus() }
     }
