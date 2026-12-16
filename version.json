@@ -1,7 +1,7 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3",
-  "notes": "红果新增排行榜（综合/真人剧/漫剧/AI剧）与二级题材筛选、整页滚动不挡剧；修复搜索 HTTP 444、内置播放器按钮可点且缩小半透明",
-  "url": "https://gitee.com/hutuxian/bigPing/releases/download/v1.3/app-release.apk",
-  "size": 3471478
+  "versionCode": 5,
+  "versionName": "1.4",
+  "notes": "红果新增看过（自动记进度、点击续播）和收藏；debug 包改用发布签名可互相覆盖；检查更新显示具体失败原因",
+  "url": "https://gitee.com/hutuxian/bigPing/releases/download/v1.4/app-release.apk",
+  "size": 3474994
 }
