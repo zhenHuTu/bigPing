@@ -31,9 +31,16 @@ object UpdateChecker {
     )
 
     /** 后台线程调用；无更新或网络异常都返回 null（启动检查不该打扰用户） */
-    fun check(): Info? {
+    fun check(): Info? = checkDetailed().first
+
+    /**
+     * 手动检查用：返回 (更新信息, 失败原因)。
+     * info 非空 = 有新版本；info 为空且 error 为空 = 已是最新；error 非空 = 检查失败。
+     */
+    fun checkDetailed(): Pair<Info?, String?> {
         return try {
-            val text = get(VERSION_URL, 256 * 1024) ?: return null
+            val text = get(VERSION_URL, 256 * 1024)
+                ?: return null to "无法读取版本信息（电视可能连不上 gitee）"
             val o = JSONObject(text)
             val info = Info(
                 o.getInt("versionCode"),
@@ -42,9 +49,9 @@ object UpdateChecker {
                 o.getString("url"),
                 o.optLong("size"),
             )
-            if (info.versionCode > BuildConfig.VERSION_CODE) info else null
-        } catch (_: Exception) {
-            null
+            if (info.versionCode > BuildConfig.VERSION_CODE) info to null else null to null
+        } catch (e: Exception) {
+            null to "${e.javaClass.simpleName}: ${e.message ?: "未知错误"}"
         }
     }
 

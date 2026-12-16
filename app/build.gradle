@@ -35,6 +35,13 @@ android {
     }
 
     buildTypes {
+        // debug 也用发布签名：手机/电视上 debug 包与 release 包可互相覆盖安装，
+        // 应用内更新（下载的是 release 包）不会因签名不一致被系统拒绝
+        debug {
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
         release {
             // 没配 keystore.properties 时打未签名包（仅本机调试装不了电视，需先签名）
             if (keystorePropsFile.exists()) {

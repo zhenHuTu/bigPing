@@ -19,10 +19,28 @@ object UpdatePrompt {
         checkAndPrompt(activity, silent = true)
     }
 
-    /** 设置页"检查更新"手动触发 */
+    /** 设置页"检查更新"手动触发（带详细失败原因，方便定位电视端问题） */
     fun checkManually(activity: Activity) {
         Toast.makeText(activity, "正在检查更新…", Toast.LENGTH_SHORT).show()
-        checkAndPrompt(activity, silent = false)
+        thread {
+            val (info, error) = UpdateChecker.checkDetailed()
+            activity.runOnUiThread {
+                if (activity.isDestroyed) return@runOnUiThread
+                when {
+                    info != null -> showUpdateDialog(activity, info)
+                    error != null -> AlertDialog.Builder(activity)
+                        .setTitle("检查更新失败")
+                        .setMessage("$error\n\n当前版本：v${com.example.bigping.BuildConfig.VERSION_NAME}")
+                        .setPositiveButton("知道了", null)
+                        .show()
+                    else -> Toast.makeText(
+                        activity,
+                        "已是最新版本（v${com.example.bigping.BuildConfig.VERSION_NAME}）",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
     }
 
     private fun checkAndPrompt(activity: Activity, silent: Boolean) {
