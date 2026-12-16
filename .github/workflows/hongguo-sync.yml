@@ -21,8 +21,14 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: 以 gitee master 为准对齐（GitHub 镜像可能落后）
+        # 跨国链路不稳：浅拉取减小传输量 + 最多重试 3 次
         run: |
-          git fetch "https://oauth2:${{ secrets.GITEE_TOKEN }}@gitee.com/hutuxian/bigPing.git" master
+          git config http.postBuffer 524288000
+          for i in 1 2 3; do
+            git fetch --depth=1 "https://oauth2:${{ secrets.GITEE_TOKEN }}@gitee.com/hutuxian/bigPing.git" master && break
+            echo "fetch 失败，第 $i 次重试…"
+            sleep 10
+          done
           git reset --hard FETCH_HEAD
 
       - uses: actions/setup-java@v4
