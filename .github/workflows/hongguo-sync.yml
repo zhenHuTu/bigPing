@@ -57,6 +57,7 @@ jobs:
       - name: 同步上游 → 探针验证 → 构建 → 推送 → 发版
         env:
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CLOUD: "1"
         run: |
           chmod +x gradlew
